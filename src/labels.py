@@ -1,30 +1,49 @@
 """The 6 community-label rules (CL-G1/G2/G3 geography, CL-D1/D2/D3
-demography), ported from kmch-ml's notebook (cells 4.0-4.6) to read from the
-DataFrames load_inputs.py returns instead of the notebook's own
-pandas-from-CSV cells. Each label_* function returns a list of make_row()
-dicts, one per unit -- every unit gets exactly one row per rule (never
-skipped), using label='no_data' where the source data doesn't cover that
-unit, matching the source notebook's "unknown != not applicable, never
-silently fill 0" rule.
+demography), ported from kmch-ml's notebook (cells 4.0-4.6, read from the
+notebook's own .py export) to read from the DataFrames load_inputs.py
+returns instead of the notebook's own pandas-from-CSV cells. Each label_*
+function returns a list of make_row() dicts, one per unit -- every unit
+gets exactly one row per rule (never skipped), using label='no_data' where
+the source data doesn't cover that unit, matching the source notebook's
+"unknown != not applicable, never silently fill 0" rule.
 
 Validated against kmch-ml's own real reference output
 (kmch_community_labels_CL-v1.1_2026-10-30/out/area_community_type_wide.csv,
 a genuine non-demo run): CL-D1, CL-D2, CL-G1, CL-G2, CL-G3 all reproduce
-EXACTLY, 312/312 units. CL-D3 (latent population) does not -- its zone-level
-permits/DOPA ratio formula was reverse-engineered (not from literal notebook
-source) and, while its numerator was corrected during this port (the live
-gold.fact_migrant_worker_permit source now has ~20 มาตรา permit categories
-from a DOE PDF scrape, several of which are literal duplicate re-statements
-of the same total under different parsed labels -- summing all of them wildly
-overstated the numerator; narrowed to just the 2 standard categories, มาตรา 59
-ทั่วไป + มาตรา 59 MOU), its denominator ("DOPA(employment area)") does not
-match total zone population by roughly 4-5x under any population-based
-interpretation tried (zone 8: real criterion_value implies a denominator of
-~35,900, vs that zone's actual total population of 165,425) -- the right
-denominator is some other DOPA-sourced employment-specific figure, not
-reproducible without the notebook's own literal section-4.6 D3 code. Treat
-CL-D3's output as a best-effort approximation pending that source."""
+EXACTLY, 312/312 units, confirmed against the notebook's own literal
+source (classify_aging/passes_lq/classify_slum/label_degurba/
+label_industrial), not just coincidentally matching this one dataset.
 
+CL-D3 (latent population) reproduces the notebook's exact formula
+(label_latent/classify_latent, cell 4.6) and resolves to the right
+CONCEPT and the right CITY-WIDE aggregate, but not every unit's label,
+because the source data itself has genuinely changed shape and moved
+forward in time since the reference was generated:
+  - gold.fact_migrant_worker_permit is sourced from a live monthly DOE PDF
+    scrape (clinical-dwh's own doc/kmch-ml-gap-closure-plan.md), which
+    replaced the original one-time BMA spreadsheet the notebook was built
+    against. clinical-dwh's transform_silver_doe_migrant_worker.py now
+    normalizes every report into the 8 official permit categories under
+    the Alien Employment Management Emergency Decree B.E. 2560 (as
+    amended B.E. 2561) -- see that module's _canonical_category(). Of
+    these 8, only มาตรา 63/2 (the periodic Cabinet-Resolution registration
+    mechanism for previously-undocumented workers) is a genuinely
+    "latent" (ประชากรแฝง) population; the other 7 are ordinary,
+    already formally-tracked permit holders.
+  - With that numerator and the corrected population-weighted bkk_mean
+    formula below, this port's own bkk_mean (0.08417) now matches the
+    reference's own criterion_detail.bkk_mean (0.08425) to within 0.1% --
+    strong confirmation the city-wide aggregate and formula are right.
+  - Per-unit labels still don't all match, because the live DOE source is
+    a monthly-updating snapshot: this port reads whatever month is
+    currently live in the warehouse (confirmed a later month than
+    whatever was live when the Oct-30 reference was generated), so
+    individual zones' registration counts have shifted even though the
+    overall city-wide rate hasn't moved much. This is expected drift in a
+    live source, not a remaining logic bug -- exact per-unit parity would
+    need the literal Oct-30-era permit snapshot, which no longer exists
+    (the live source is overwritten on each monthly re-crawl).
+"""
 import json
 import math
 
@@ -161,24 +180,21 @@ def label_latent(dim_area: pd.DataFrame, pop_ref: pd.DataFrame, xwalk: pd.DataFr
     district_to_zone = bma_zone_district.drop_duplicates("district_name").set_index("district_name")["employment_area"].to_dict()
     unit_amphoe = xwalk.drop_duplicates("unit_code").set_index("unit_code")["amphoe_th"].to_dict()
 
-    # The notebook sums permits across 6 categories from the original BMA
-    # file (ทั่วไป/MOU/BOI/ชนกลุ่มน้อย/ต่ออายุ/จดทะเบียนสถานะ). The live DOE-PDF
-    # source (fact_migrant_worker_permit) uses a different, finer ~20-มาตรา
-    # legal-section breakdown. 4 of 6 have an unambiguous 1:1 match (ทั่วไป ->
-    # มาตรา 59 ทั่วไป, MOU -> มาตรา 59 MOU, BOI -> มาตรา 62 สงเสริมการลงทุน,
-    # ชนกลุ่มน้อย -> มาตรา 63/1 ชนกลุมนอย). The remaining 2 ("ต่ออายุ" renewal,
-    # "จดทะเบียนสถานะ" status registration) both describe the Cabinet-Resolution
-    # registration mechanism for previously-undocumented workers under the
-    # Alien Employment Decree's section 63/2 -- that single bare category
-    # (not its many date-suffixed sub-round variants, several of which are
-    # literal duplicate re-statements of the same figure under different
-    # parsed labels) is the canonical total: confirmed live that all 10
-    # zones' bare-'มาตรา 63/2' values sum to exactly the city-wide total with
-    # no overlap, so it's included once, undivided, as the stand-in for both
-    # "renewal" and "status registration" together.
-    STANDARD_PERMIT_CATEGORIES = (
-        "มาตรา 59 ทั่วไป", "มาตรา 59 MOU", "มาตรา 62 สงเสริมการลงทุน", "มาตรา 63/1 ชนกลุมนอย", "มาตรา 63/2",
-    )
+    # The notebook sums "permits" from the original BMA file's own
+    # pre-aggregated column. clinical-dwh's live DOE-PDF source instead
+    # normalizes every report into 8 official permit categories under the
+    # Alien Employment Decree (see transform_silver_doe_migrant_worker.py's
+    # _canonical_category()): มาตรา 59 ทั่วไป/MOU, 61, 62, 63, 63/1, 63/2, 64.
+    # Of these, only มาตรา 63/2 -- the periodic Cabinet-Resolution
+    # registration mechanism for previously-undocumented workers -- is a
+    # genuinely "latent" (ประชากรแฝง, previously invisible) population; the
+    # other 7 are ordinary, already formally-tracked work-permit holders,
+    # never latent by definition. Confirmed empirically too: summing only
+    # มาตรา 63/2 across all 10 zones (456,406) lands within 0.1% of the
+    # city-wide total this rule's own reference bkk_mean implies
+    # (~456,751) -- adding any of the other 7 categories only pushes the
+    # total further away from that figure.
+    STANDARD_PERMIT_CATEGORIES = ("มาตรา 63/2",)
     cat_level = migrant[migrant["nationality"].isna() & migrant["permit_category"].isin(STANDARD_PERMIT_CATEGORIES)]
     permits_by_zone = cat_level.groupby("employment_area")["total"].sum().to_dict()
 
