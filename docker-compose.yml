@@ -1,0 +1,48 @@
+name: kmch-ml
+
+# ============================================================================
+# KMCH Community Labels — scheduled ML project
+#
+#   ml-runner : one-shot Python job that pulls inputs from clinical-dwh's
+#               gold schema, applies the rule-based + ML4 clustering
+#               community-labels pipeline (ported from kmch-ml's
+#               KMCH_Community_Labels_Colab.ipynb), and writes results back
+#               into gold.ml_area_community_type / ml_area_profile_cluster.
+#               Run to completion then exits -- same "batch job, not a
+#               daemon" philosophy as clinical-dwh's own elt-runner.
+#               Scheduled via host-level cron, not a container daemon --
+#               see DEPLOY.md for the crontab entry.
+#
+# Deploys on the SAME host/VM as clinical-dwh and joins its existing
+# `clinical-dwh_cdw-net` Docker network (created by clinical-dwh's own
+# `docker compose up`, must already exist) to reach `warehouse-db` by
+# container DNS name -- no host port juggling needed.
+# ============================================================================
+
+services:
+  ml-runner:
+    build:
+      context: ./src
+    container_name: kmch-ml-runner
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "3m"
+        max-file: "2"
+    environment:
+      TZ: Asia/Bangkok
+      DWH_DB_HOST: ${DWH_DB_HOST}
+      DWH_DB_PORT: ${DWH_DB_PORT}
+      DWH_DB_USER: ${DWH_DB_USER}
+      DWH_DB_PASSWORD: ${DWH_DB_PASSWORD}
+    networks:
+      - cdw-net
+    # No `restart`, scoped to the "ml" profile -- run explicitly via
+    # `docker compose run --rm ml-runner` (by cron or by hand), not brought
+    # up by a bare `docker compose up`.
+    profiles: ["ml"]
+
+networks:
+  cdw-net:
+    external: true
+    name: clinical-dwh_cdw-net
