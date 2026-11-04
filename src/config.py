@@ -32,16 +32,25 @@ SLUM_TYPE_KEYWORD = "แออัด"
 STRICT_XWALK = True  # a BKK district with any unmatched crosswalk row -> its units' CL-G3 = no_data
 
 DATA_YEAR = {
-    "DOPA": 2568, "DIW": 2569, "BMA_COMMUNITY": 2567, "FOREIGN_WORKERS": 2568,
+    # FOREIGN_WORKERS: clinical-dwh now walks DOE's full available report
+    # history (~20 months, but only the 2 most recent -- 2569-08/09 -- use
+    # a PDF layout this port's extraction recognizes; older reports are
+    # skipped, see clinical-dwh/pipeline/extract_load_api_doe_migrant_worker.py's
+    # HISTORY note). load_inputs.load_migrant_permits() always reads
+    # whichever period is latest live, so this is informational metadata
+    # only, not read by any gate/comparison logic -- update it if the live
+    # source's latest period moves to a new year.
+    "DOPA": 2568, "DIW": 2569, "BMA_COMMUNITY": 2567, "FOREIGN_WORKERS": 2569,
 }
 SOURCE_ID = {
     "DOPA": "DOPA_POP_2568", "DIW": "DIW_2569_snapshot", "BMA_COMMUNITY": "BMA_COMMUNITY_2567",
-    "FOREIGN_WORKERS": "DOE_FW_BKK_2568", "BOUNDARY": "ADM3_POLY_v1.0.0",
+    "FOREIGN_WORKERS": "DOE_FW_ALL_2569", "BOUNDARY": "ADM3_POLY_v1.0.0",
 }
 
 # ML4 (section 7) -- k-means/Ward + bootstrap stability
 SEED = 42
-K_RANGE = range(2, 9)
+K_RANGE = range(2, 9)  # kept for reference/diagnostics; ML4-R2 fixes k below instead of selecting from this range
+ML4_K = 6  # ML4-R2: fixed cluster count, matches area_profile_cluster_R2.csv's reference run
 N_INIT = 50
 N_BOOT = 200
 BOOT_N_INIT = 20

@@ -163,10 +163,18 @@ def classify_latent(rate, bkk_mean) -> str:
 
 def label_latent(dim_area: pd.DataFrame, pop_ref: pd.DataFrame, xwalk: pd.DataFrame,
                   migrant: pd.DataFrame, bma_zone_district: pd.DataFrame) -> list[dict]:
-    """BKK only (province_code == '10'). Zone (employment_area) -> unit
-    resolved via bridge_bma_zone_district's district_name against
+    """ALL 312 units (extended 2026-11-04 from the notebook's original
+    Bangkok-only scope): clinical-dwh's DOE source now carries
+    province-level "employment zones" for Samut Prakan and Chachoengsao too
+    (zone_id 11/24 -- whole-province offices, not sub-divided into several
+    zones the way BMA's 10 Bangkok zones are), confirmed present in the
+    same PDF report, same มาตรา-category structure, same bridge_bma_zone_
+    district mechanism -- see clinical-dwh's transform_gold_dimensions.py's
+    _build_dim_bma_zone() and _PROVINCE_ZONES. Zone (employment_area) ->
+    unit resolved via bridge_bma_zone_district's district_name against
     dim_tambon_unit_xwalk's amphoe_th (same key-scheme boundary crossing as
-    CL-G3's community-registry resolution below).
+    CL-G3's community-registry resolution below) -- this resolution path is
+    unchanged, it now just has more zones to resolve against.
 
     Ported verbatim from the notebook's own label_latent/parse_foreign_wide
     (cell 4.6, captured directly from kmch-ml's Colab .py export): `mean` is
@@ -174,7 +182,12 @@ def label_latent(dim_area: pd.DataFrame, pop_ref: pd.DataFrame, xwalk: pd.DataFr
     sum(all zones' population)` -- not an unweighted average of each zone's
     own rate. Getting this backwards (simple mean of per-zone ratios) was
     the actual root cause of this rule's earlier mismatch against kmch-ml's
-    reference output, not the permit-category scoping below."""
+    reference output, not the permit-category scoping below. The reference
+    output this was validated against is Bangkok-only, so extending the
+    region-mean calculation to include Samut Prakan/Chachoengsao's 2 zones
+    is a straightforward generalization, not independently re-validated --
+    flagged here since there's no reference run covering the extended scope
+    to diff against."""
     p = population_frame(pop_ref, dim_area).set_index("area_key")
 
     district_to_zone = bma_zone_district.drop_duplicates("district_name").set_index("district_name")["employment_area"].to_dict()
@@ -198,13 +211,11 @@ def label_latent(dim_area: pd.DataFrame, pop_ref: pd.DataFrame, xwalk: pd.DataFr
     cat_level = migrant[migrant["nationality"].isna() & migrant["permit_category"].isin(STANDARD_PERMIT_CATEGORIES)]
     permits_by_zone = cat_level.groupby("employment_area")["total"].sum().to_dict()
 
-    # zone population = sum of DOPA pop_total across every BKK unit whose
+    # zone population = sum of DOPA pop_total across every unit whose
     # district belongs to that zone.
     zone_pop: dict[str, float] = {}
     unit_zone: dict[str, str | None] = {}
     for _, u in dim_area.iterrows():
-        if u.province_code != "10":
-            continue
         amphoe = unit_amphoe.get(u.unit_code)
         zone = district_to_zone.get(amphoe)
         unit_zone[u.unit_code] = zone
@@ -226,14 +237,6 @@ def label_latent(dim_area: pd.DataFrame, pop_ref: pd.DataFrame, xwalk: pd.DataFr
     for _, u in dim_area.iterrows():
         rec = p.loc[u.area_key] if u.area_key in p.index else None
         unk_share = round(rec["unk_share"], 4) if rec is not None and rec["unk_share"] == rec["unk_share"] else None
-        if u.province_code != "10":
-            rows.append(make_row(
-                u.unit_code, "CL-D3", "demography", "no_data",
-                threshold=f"permits/DOPA(employment area): moderate>={TH['d3_ratio']}x, high>={TH['d3_high']}x BKK mean",
-                detail={"unknown_age_share": unk_share, "reason": "outside_bkk"},
-                source_level="not_applicable", source_id="", data_year=None,
-            ))
-            continue
         zone = unit_zone.get(u.unit_code)
         rate = zone_rate.get(zone) if zone else None
         if rate is None or bkk_mean != bkk_mean or bkk_mean == 0:

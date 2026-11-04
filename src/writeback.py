@@ -63,13 +63,14 @@ def write_profile(conn, profile_df, dim_area) -> int:
             continue
         rows.append((
             area_key, r.cluster_id, r.profile_name, _null_safe(r.dist_to_centroid), _null_safe(r.second_nearest_gap),
-            _null_safe(r.stability), bool(r.unstable), int(r.k), r.algorithm, int(r.seed), r.feature_version, r.run_date,
+            _null_safe(r.stability), bool(r.unstable), int(r.k), r.algorithm, int(r.seed), r.feature_version,
+            r.ml4_rule, r.status, r.run_date,
         ))
     insert_sql = (
         "INSERT IGNORE INTO ml_area_profile_cluster "
         "(area_key, cluster_id, profile_name, dist_to_centroid, second_nearest_gap, stability, "
-        "unstable, k, algorithm, seed, feature_version, run_date) "
-        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
+        "unstable, k, algorithm, seed, feature_version, ml4_rule, status, run_date) "
+        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
     )
     with conn.cursor() as cur:
         cur.executemany(insert_sql, rows)

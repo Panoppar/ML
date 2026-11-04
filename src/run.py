@@ -34,7 +34,7 @@ def main() -> None:
 
     print("\n=== ML4: cluster profile ===")
     pop_frame = population_frame(inputs["pop_ref"], inputs["dim_area"])
-    profile_df = run_ml4(inputs["dim_area"], pop_frame)
+    profile_df = run_ml4(inputs["dim_area"], pop_frame, inputs["pop_history"], inputs["lq_summary"])
     if profile_df is not None:
         print(f"[ml4] area_profile_cluster: {len(profile_df)} rows, k={profile_df['k'].iloc[0]}")
     else:

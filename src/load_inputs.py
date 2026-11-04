@@ -60,6 +60,21 @@ def load_population_ref_year(conn, year_be: int = config.REF_YEAR_BE) -> pd.Data
     return df
 
 
+def load_population_history(conn) -> pd.DataFrame:
+    """-> one row per (unit, year) across every year clinical-dwh has landed
+    (2560-2568 BE as of this port -- see that project's ingest_api_dopa_
+    population.py). Used for ML4's population-growth-rate feature; the
+    rule-based labels above only need the single REF_YEAR_BE snapshot from
+    load_population_ref_year()."""
+    df = fetch_df(conn, """
+        SELECT f.area_key, d.year_be, f.pop_total
+        FROM fact_population_by_area f
+        JOIN dim_date d ON d.date_key = f.date_key
+    """)
+    df["pop_total"] = pd.to_numeric(df["pop_total"], errors="coerce")
+    return df
+
+
 def load_lq(conn) -> pd.DataFrame:
     """-> gold.agg_industrial_concentration_by_unit_division, matches
     kmch-ml's own track_c_lq.csv column-for-column (built for exactly this
@@ -122,13 +137,25 @@ def load_migrant_permits(conn) -> pd.DataFrame:
     """-> fact_migrant_worker_permit joined to dim_bma_zone's "พื้นที่ N" zone
     names, which match the notebook's own employment_area concept exactly
     (confirmed against a real reference output row: criterion_detail carried
-    "employment_area": "พื้นที่ 8")."""
+    "employment_area": "พื้นที่ 8").
+
+    fact_migrant_worker_permit now carries a ~19-month history (clinical-dwh's
+    ingest_api_doe_migrant_worker.py walks every report currently published,
+    not just the latest) -- filtered here to the single most recent
+    (date_key, report_month_num) period, otherwise D3's permit totals would
+    sum across every historical month instead of reading the current
+    snapshot (same class of bug already found and fixed for the BMA
+    community registry's own multi-year landing)."""
     return fetch_df(conn, """
         SELECT z.zone_key, z.zone_name_th AS employment_area, p.permit_category, p.nationality,
                p.total, p.male, p.female, d.year_be
         FROM fact_migrant_worker_permit p
         JOIN dim_bma_zone z ON z.zone_key = p.zone_key
         JOIN dim_date d ON d.date_key = p.date_key
+        WHERE (p.date_key, p.report_month_num) = (
+            SELECT date_key, report_month_num FROM fact_migrant_worker_permit
+            ORDER BY date_key DESC, report_month_num DESC LIMIT 1
+        )
     """)
 
 
@@ -153,6 +180,7 @@ def load_all(conn) -> dict:
         xwalk=load_xwalk(conn),
         adjacency=load_adjacency(conn),
         pop_ref=load_population_ref_year(conn),
+        pop_history=load_population_history(conn),
         lq=load_lq(conn),
         lq_summary=load_lq_summary(conn),
         community=load_community(conn),

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="UTF-8"><title>kmch-ml community-labels — คู่มือการติดตั้งใช้งาน</title>
+<style>
+:root {
+  --bronze: #CD7F32; --silver: #9DA3A8; --gold: #D4AF37;
+  --ink: #1a1a2e; --muted: #5a6472; --bg: #fafbfc; --card: #ffffff;
+  --border: #e2e5ea; --accent: #2E75B6; --warn: #C00000; --ok: #2e7d32;
+}
+* { box-sizing: border-box; }
+body { font-family: 'Segoe UI', 'Sarabun', -apple-system, Roboto, sans-serif; background: var(--bg); color: var(--ink);
+       margin: 0; padding: 0; line-height: 1.7; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 32px 24px 80px; }
+header.page { background: linear-gradient(135deg, #1a1a2e 0%, #2E75B6 100%); color: #fff; padding: 40px 24px; }
+header.page h1 { margin: 0 0 8px; font-size: 1.9rem; }
+header.page .sub { opacity: .88; font-size: .98rem; max-width: 900px; }
+header.page .meta { margin-top: 14px; font-size: .85rem; opacity: .75; }
+nav.toc { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; margin: 24px 0; }
+nav.toc a { color: var(--accent); text-decoration: none; margin-right: 18px; font-size: .92rem; }
+nav.toc a:hover { text-decoration: underline; }
+h2.section { font-size: 1.4rem; margin-top: 44px; padding-bottom: 8px; border-bottom: 3px solid var(--accent); }
+h2.section.gold { border-color: var(--gold); }
+.badge { display: inline-block; font-size: .72rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; color: #fff; }
+.badge.ok { background: var(--ok); } .badge.pending { background: var(--warn); }
+p.table-desc { color: var(--muted); margin: 4px 0 10px; font-size: .93rem; max-width: 900px; }
+table.cols { width: 100%; border-collapse: collapse; margin-bottom: 8px; background: var(--card);
+             border: 1px solid var(--border); border-radius: 8px; overflow: hidden; font-size: .87rem; }
+table.cols th { background: #f1f3f6; text-align: left; padding: 9px 12px; font-weight: 600; color: var(--muted);
+                 font-size: .78rem; letter-spacing: .02em; }
+table.cols td { padding: 8px 12px; border-top: 1px solid var(--border); vertical-align: top; }
+table.cols tr:nth-child(even) td { background: #fbfbfd; }
+code { background: #eef0f3; padding: 1px 6px; border-radius: 4px; font-size: .85em; color: #333; }
+.callout { border-left: 4px solid var(--accent); background: #eef5fc; padding: 12px 16px; margin: 16px 0; border-radius: 0 8px 8px 0; font-size: .92rem; }
+.callout.warn { border-color: var(--warn); background: #fdecec; }
+.callout.ok { border-color: var(--ok); background: #eaf6ea; }
+.svcgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 20px 0; }
+.svc { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.svc h4 { margin: 0 0 6px; font-size: .96rem; }
+.svc p { margin: 0; font-size: .85rem; color: var(--muted); }
+.flow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 22px 0; }
+.flow .box { background: var(--card); border: 2px solid var(--border); border-radius: 10px; padding: 14px 18px; font-size: .88rem; min-width: 150px; }
+.flow .box.gold { border-color: var(--gold); }
+.flow .arrow { font-size: 1.4rem; color: var(--muted); }
+footer.page { text-align: center; color: var(--muted); font-size: .8rem; padding: 30px 0; }
+ol.steps { counter-reset: step; list-style: none; padding: 0; margin: 18px 0; }
+ol.steps > li { counter-increment: step; position: relative; padding: 4px 0 18px 42px; border-left: 2px solid var(--border); margin-left: 15px; }
+ol.steps > li:last-child { border-left: 2px solid transparent; padding-bottom: 0; }
+ol.steps > li::before { content: counter(step); position: absolute; left: -15px; top: 2px; width: 28px; height: 28px;
+  background: var(--accent); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .82rem; font-weight: 700; }
+ol.steps h4 { margin: 0 0 6px; font-size: 1rem; }
+pre { background: #1a1a2e; color: #e8eaf0; padding: 14px 16px; border-radius: 8px; overflow-x: auto; font-size: .84rem; line-height: 1.5; font-family: Consolas, monospace; }
+pre code { background: none; color: inherit; padding: 0; }
+</style></head><body>
+<header class="page"><div class="wrap" style="padding:0">
+<h1>คู่มือการติดตั้งใช้งาน — KMCH Community Labels (ML)</h1>
+<div class="sub">โครงการพอร์ตโมเดล rule-based + ML clustering จาก kmch-ml's "KMCH Community Labels" (Colab notebook)
+ให้อ่านข้อมูลจาก clinical-dwh's gold schema โดยตรง และเขียนผลลัพธ์กลับเข้าไปในคลังข้อมูลเดียวกัน ทำงานเป็น batch job
+วันละครั้ง (ตั้งเวลาด้วย cron เวลา 02:00 น.) ไม่ใช่ daemon ที่รันตลอดเวลา</div>
+<div class="meta">kmch-ml community-labels (ML) &middot; ภาษาไทย &middot; สร้าง 2026-11-04</div>
+</div></header>
+<div class="wrap">
+<nav class="toc"><strong>ไปที่:</strong> <a href="#overview">ภาพรวม</a><a href="#prereq">ข้อกำหนดเบื้องต้น</a>
+<a href="#firstrun">ติดตั้งครั้งแรก</a><a href="#schedule">ตั้งเวลาทำงานประจำวัน</a><a href="#output">ผลลัพธ์ที่ได้</a>
+<a href="#limits">ขอบเขตและข้อจำกัดที่ทราบอยู่แล้ว</a><a href="#troubleshooting">แก้ไขปัญหา</a></nav>
+
+<h2 class="section gold" id="overview">ภาพรวมโครงการ</h2>
+<p>โครงการนี้คำนวณ "ป้ายกำกับชุมชน" (community labels) ให้กับ 312 หน่วยพื้นที่บริการ (กรุงเทพมหานคร + จังหวัดสมุทรปราการ
++ จังหวัดฉะเชิงเทรา) ด้วย 2 แนวทางคู่ขนาน:</p>
+<div class="flow">
+<div class="box gold">กฎตายตัว (Rule-based)<br><span style="font-size:.8rem;color:var(--muted)">CL-G1, G2, G3 (ภูมิศาสตร์)<br>CL-D1, D2, D3 (ประชากร)</span></div>
+<div class="arrow">+</div>
+<div class="box gold">ML4-R2 Clustering<br><span style="font-size:.8rem;color:var(--muted)">k-means, k=6 คงที่<br>5 features + bootstrap stability</span></div>
+<div class="arrow">&rarr;</div>
+<div class="box gold">เขียนกลับเข้า gold schema<br><span style="font-size:.8rem;color:var(--muted)">ml_area_community_type<br>ml_area_profile_cluster</span></div>
+</div>
+<div class="callout"><strong>ข้อกำหนดสำคัญ:</strong> โครงการนี้ต้องรันบน<strong>โฮสต์/VM เดียวกันกับ clinical-dwh</strong>
+เพราะเชื่อมต่อฐานข้อมูลผ่าน Docker network ภายในชื่อ <code>clinical-dwh_cdw-net</code> ซึ่งถูกสร้างขึ้นโดย
+<code>docker compose up</code> ของโครงการ clinical-dwh เท่านั้น — ต้องรัน clinical-dwh ให้ติดตั้งเสร็จสมบูรณ์ก่อน
+(ดู <code>clinical-dwh/docs/05_runbook.th.html</code>)</div>
+
+<h2 class="section gold" id="prereq">ข้อกำหนดเบื้องต้น</h2>
+<ul>
+<li>โครงการ <code>clinical-dwh</code> ต้องติดตั้งและรัน <code>docker compose up</code> สำเร็จแล้วอย่างน้อยหนึ่งครั้ง
+(เพื่อสร้าง network <code>clinical-dwh_cdw-net</code> และรันไปป์ไลน์จนมีข้อมูลใน gold schema)</li>
+<li>Docker Engine พร้อม Compose v2 (ตัวเดียวกับที่ใช้รัน clinical-dwh)</li>
+<li>บัญชีผู้ใช้ฐานข้อมูล <code>kmch_ml_rw</code> ต้องถูกสร้างไว้แล้วใน clinical-dwh (อยู่ใน
+<code>clinical-dwh/sql/00_init_schemas_and_grants.sql</code> — สิทธิ์ SELECT ทั่ว gold schema + INSERT เฉพาะ
+2 ตาราง <code>ml_area_community_type</code> และ <code>ml_area_profile_cluster</code> เท่านั้น ไม่มีสิทธิ์ UPDATE/DELETE
+โดยตั้งใจ — ดูหัวข้อ "ขอบเขตและข้อจำกัด" ด้านล่าง)</li>
+</ul>
+
+<h2 class="section gold" id="firstrun">การติดตั้งครั้งแรก</h2>
+<ol class="steps">
+<li><h4>คัดลอกไฟล์และตั้งค่าตัวแปรสภาพแวดล้อม</h4>
+<pre><code>Copy-Item .env.example .env
+# แก้ไข DWH_DB_PASSWORD ให้ตรงกับ DWH_KMCH_ML_RW_PASSWORD ใน clinical-dwh/.env</code></pre></li>
+
+<li><h4>ตรวจสอบว่า network ของ clinical-dwh ถูกสร้างแล้ว</h4>
+<pre><code>docker network ls | findstr clinical-dwh_cdw-net</code></pre>
+<p class="table-desc">ถ้าไม่พบ ให้ไปรัน <code>docker compose up -d</code> ที่โครงการ clinical-dwh ก่อน</p></li>
+
+<li><h4>Build image</h4>
+<pre><code>docker compose build ml-runner</code></pre></li>
+
+<li><h4>รันครั้งแรกด้วยตนเองเพื่อตรวจสอบว่าทำงานได้ครบวงจร</h4>
+<pre><code>docker compose run --rm ml-runner</code></pre>
+<p class="table-desc">ควรเห็นผลลัพธ์ท้ายสุดเป็น <code>[run] completed successfully</code> พร้อมสรุปจำนวนแถวของแต่ละขั้นตอน
+(โหลดข้อมูล &rarr; ติดป้ายกำกับ &rarr; รวมผล + QC &rarr; ML4 clustering &rarr; เขียนกลับ)</p></li>
+</ol>
+
+<h2 class="section gold" id="schedule">ตั้งเวลาทำงานประจำวัน (02:00 น.)</h2>
+<p>โครงการนี้ไม่มี cron/daemon อยู่ภายในคอนเทนเนอร์โดยตั้งใจ — <code>ml-runner</code> เป็น batch job แบบรันครั้งเดียวจบ
+(รูปแบบเดียวกับ <code>elt-runner</code> ของ clinical-dwh) ต้องตั้งเวลาด้วย crontab ระดับโฮสต์:</p>
+<pre><code>0 2 * * * cd /path/to/ML &amp;&amp; docker compose run --rm ml-runner >> /var/log/kmch-ml.log 2>&amp;1</code></pre>
+<p class="table-desc">แทนที่ <code>/path/to/ML</code> ด้วย path จริงบน VM เพิ่มด้วยคำสั่ง <code>crontab -e</code>
+ควรตรวจสอบให้ไปป์ไลน์ของ clinical-dwh รันจบก่อนช่วงเวลา 02:00 น. นี้ หากทั้งสองโครงการถูกตั้งเวลาไว้บนโฮสต์เดียวกัน
+เพื่อให้ ML อ่านข้อมูลจากคลังข้อมูลที่ rebuild เสร็จสมบูรณ์แล้ว</p>
+
+<h2 class="section gold" id="output">ผลลัพธ์ที่ได้จากการรันแต่ละครั้ง</h2>
+<table class="cols">
+<tr><th>ตาราง</th><th>ลักษณะการเขียนข้อมูล</th></tr>
+<tr><td><code>gold.ml_area_community_type</code></td><td>Append-only — เก็บประวัติทุกครั้งที่รัน (ไม่ลบของเก่า)
+312 หน่วย x 6 กฎ = 1,872 แถวต่อการรัน 1 ครั้ง</td></tr>
+<tr><td><code>gold.ml_area_profile_cluster</code></td><td>Append-only เช่นกัน — 312 แถวต่อการรัน (เขียนเฉพาะเมื่อโมเดล
+ML4-R2 รันสำเร็จ)</td></tr>
+<tr><td><code>gold.vw_ml_area_community_type_wide</code></td><td>VIEW ที่แสดงเฉพาะ <code>run_date</code> ล่าสุดเท่านั้น
+— ใช้ตัวนี้สำหรับแดชบอร์ด/การใช้งานทั่วไป ไม่ต้องกรอง run_date เอง</td></tr>
+</table>
+<div class="callout warn"><strong>ข้อควรรู้เกี่ยวกับการรันซ้ำในวันเดียวกัน:</strong> คีย์ unique ของทั้งสองตารางคือระดับ
+"วัน" (<code>run_date</code> เป็น DATE ไม่ใช่ datetime) และบัญชี <code>kmch_ml_rw</code> มีสิทธิ์ INSERT เท่านั้น
+(ไม่มี UPDATE) ดังนั้นหากรัน <code>ml-runner</code> มากกว่า 1 ครั้งในวันเดียวกัน แถวที่ถูกเขียนไว้ก่อนจะถูกเก็บไว้
+และแถวใหม่ที่ชนกับ key เดิมจะถูก INSERT IGNORE ข้ามไปแบบเงียบ ๆ ในการใช้งานจริง (รันวันละครั้งตามตารางเวลา)
+ไม่มีปัญหานี้ แต่ถ้าทดสอบซ้ำหลายครั้งในวันเดียวกันระหว่างพัฒนา ควรทราบพฤติกรรมนี้ไว้</div>
+
+<h2 class="section gold" id="limits">ขอบเขตและข้อจำกัดที่ทราบอยู่แล้ว</h2>
+<ul>
+<li><strong>CL-D3 (ประชากรแฝง):</strong> ขยายขอบเขตจากเดิมที่ครอบคลุมเฉพาะกรุงเทพฯ ให้ครอบคลุมทั้ง 312 หน่วย
+(รวมสมุทรปราการ/ฉะเชิงเทรา) แล้ว แต่ผลลัพธ์ส่วนที่ขยายใหม่นี้ <strong>ยังไม่ได้รับการตรวจสอบความถูกต้องอย่างเป็นทางการ</strong>
+เนื่องจากไม่มีข้อมูลอ้างอิง (reference output) จาก notebook ต้นฉบับที่ครอบคลุมพื้นที่นอกกรุงเทพฯ — ผลลัพธ์กรุงเทพฯ
+เองยืนยันตรงกับ reference 100%</li>
+<li><strong>ข้อมูลใบอนุญาตแรงงานต่างด้าว (DOE):</strong> แหล่งข้อมูลต้นทางเผยแพร่รายงานย้อนหลังเพียง ~20 เดือน
+และมีเพียง 2 เดือนล่าสุดที่สกัดข้อมูลได้จริง (รายงานเก่ากว่านั้นใช้รูปแบบไฟล์ที่ต่างออกไป) ดังนั้นฟีเจอร์ที่อ้างอิงข้อมูลนี้
+สะท้อนเพียงช่วงเวลาปัจจุบัน ไม่ใช่แนวโน้มระยะยาว</li>
+<li><strong>ML4-R2 cluster naming:</strong> ชื่อกลุ่ม (profile name) ของแต่ละ cluster ถูกคำนวณย้อนกลับ
+(reverse-engineered) จากรูปแบบที่สังเกตได้ในไฟล์อ้างอิง <code>area_profile_cluster_R2.csv</code> ไม่ได้มาจากเอกสาร
+ต้นฉบับที่เป็นทางการ ความหมายของ cluster (เช่น C1, C2) อาจไม่ตรงกับ cluster ID เดิมของ notebook ต้นฉบับ
+เนื่องจากลำดับ cluster จาก k-means ไม่คงที่ระหว่างการรันแต่ละครั้ง</li>
+</ul>
+
+<h2 class="section gold" id="troubleshooting">การแก้ไขปัญหาที่พบบ่อย</h2>
+<div class="callout warn"><strong>รันแล้ว container หา network ไม่พบ / เชื่อมต่อฐานข้อมูลไม่ได้</strong>
+ตรวจสอบว่า clinical-dwh รัน <code>docker compose up</code> อย่างน้อยหนึ่งครั้งแล้ว (ดูด้วย
+<code>docker network ls | findstr clinical-dwh_cdw-net</code>) และ container <code>warehouse-db</code>
+ของ clinical-dwh กำลังทำงานอยู่ (<code>docker ps --filter name=warehouse-db</code>)</div>
+<div class="callout warn"><strong>แก้โค้ด Python แล้วรันใหม่ยังเจอผลลัพธ์เดิม</strong> ไฟล์ <code>src/*.py</code> ถูกฝังเข้า
+image ตอน build (ไม่ใช่ bind-mount) ต้อง <code>docker compose build ml-runner</code> ใหม่ทุกครั้งที่แก้โค้ด
+ก่อนรัน <code>docker compose run --rm ml-runner</code> มิฉะนั้นจะยังใช้โค้ดเวอร์ชันเก่าอยู่โดยไม่มี error แจ้งเตือน</div>
+<div class="callout"><strong>container ออกด้วย exit code ที่ไม่ใช่ 0 และไม่เขียนข้อมูลอะไรเลย</strong> เป็นพฤติกรรมตั้งใจของ
+QC gate ภายใน — เช็ก log หาสาเหตุที่ระบุไว้ (เช่น crosswalk จับคู่ไม่ได้ส่วนใหญ่ หรือไม่มีข้อมูลใบอนุญาตแรงงานต่างด้าว)
+ก่อนรันใหม่</div>
+
+<footer class="page">อ้างอิงจาก <code>DEPLOY.md</code> (ฉบับภาษาอังกฤษ) &middot; สำหรับรายละเอียดของแต่ละกฎ (CL-G1...CL-D3)
+และ ML4-R2 โปรดดูคอมเมนต์ในซอร์สโค้ดที่ <code>src/labels.py</code> และ <code>src/clustering.py</code></footer>
+</div>
+</body></html>
