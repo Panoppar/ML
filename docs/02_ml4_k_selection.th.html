@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="UTF-8"><title>kmch-ml ML4 — เหตุผลการเลือกจำนวนกลุ่ม (k)</title>
+<style>
+:root {
+  --bronze: #CD7F32; --silver: #9DA3A8; --gold: #D4AF37;
+  --ink: #1a1a2e; --muted: #5a6472; --bg: #fafbfc; --card: #ffffff;
+  --border: #e2e5ea; --accent: #2E75B6; --warn: #C00000; --ok: #2e7d32;
+}
+* { box-sizing: border-box; }
+body { font-family: 'Segoe UI', 'Sarabun', -apple-system, Roboto, sans-serif; background: var(--bg); color: var(--ink);
+       margin: 0; padding: 0; line-height: 1.7; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 32px 24px 80px; }
+header.page { background: linear-gradient(135deg, #1a1a2e 0%, #2E75B6 100%); color: #fff; padding: 40px 24px; }
+header.page h1 { margin: 0 0 8px; font-size: 1.9rem; }
+header.page .sub { opacity: .88; font-size: .98rem; max-width: 900px; }
+header.page .meta { margin-top: 14px; font-size: .85rem; opacity: .75; }
+nav.toc { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; margin: 24px 0; }
+nav.toc a { color: var(--accent); text-decoration: none; margin-right: 18px; font-size: .92rem; }
+nav.toc a:hover { text-decoration: underline; }
+h2.section { font-size: 1.4rem; margin-top: 44px; padding-bottom: 8px; border-bottom: 3px solid var(--accent); }
+h2.section.gold { border-color: var(--gold); }
+p.table-desc { color: var(--muted); margin: 4px 0 10px; font-size: .93rem; max-width: 900px; }
+table.cols { width: 100%; border-collapse: collapse; margin-bottom: 8px; background: var(--card);
+             border: 1px solid var(--border); border-radius: 8px; overflow: hidden; font-size: .87rem; }
+table.cols th { background: #f1f3f6; text-align: left; padding: 9px 12px; font-weight: 600; color: var(--muted);
+                 font-size: .78rem; letter-spacing: .02em; }
+table.cols td { padding: 8px 12px; border-top: 1px solid var(--border); vertical-align: top; }
+table.cols tr:nth-child(even) td { background: #fbfbfd; }
+table.cols td.num { font-family: Consolas, monospace; text-align: right; }
+.figwrap { margin: 18px 0 24px; }
+.figwrap img { width: 100%; border: 1px solid var(--border); border-radius: 8px; display: block; margin-bottom: 6px; }
+.figwrap .cap { font-size: .82rem; color: var(--muted); text-align: center; }
+code { background: #eef0f3; padding: 1px 6px; border-radius: 4px; font-size: .85em; color: #333; }
+.callout { border-left: 4px solid var(--accent); background: #eef5fc; padding: 12px 16px; margin: 16px 0; border-radius: 0 8px 8px 0; font-size: .92rem; }
+.callout.warn { border-color: var(--warn); background: #fdecec; }
+.callout.ok { border-color: var(--ok); background: #eaf6ea; }
+.kcol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 20px 0; }
+.kcard { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+.kcard h3 { margin: 0 0 4px; font-size: 1.15rem; }
+.kcard .badge { display: inline-block; font-size: .72rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; color: #fff; background: var(--muted); margin-bottom: 8px; }
+.kcard .badge.pick { background: var(--ok); }
+.kcard ul { margin: 8px 0; padding-left: 18px; font-size: .88rem; }
+.kcard ul.pros li { color: var(--ok); }
+.kcard ul.cons li { color: var(--warn); }
+@media (max-width: 900px) { .kcol { grid-template-columns: 1fr; } }
+footer.page { text-align: center; color: var(--muted); font-size: .8rem; padding: 30px 0; }
+</style></head><body>
+<header class="page"><div class="wrap" style="padding:0">
+<h1>เหตุผลการเลือกจำนวนกลุ่ม (k) สำหรับโมเดล ML4</h1>
+<div class="sub">เปรียบเทียบ k=2, k=5, k=6 ในด้านตัวชี้วัดทางสถิติ (constant) ผลลัพธ์การแบ่งกลุ่ม (result) มิติที่ใช้ (dimensions)
+ข้อดี-ข้อเสีย ของแต่ละค่า k และสรุปเหตุผลที่เลือกใช้ <strong>k=5</strong> เป็นค่าสุดท้าย</div>
+<div class="meta">kmch-ml ML4 (community-labels clustering) &middot; บันทึกการตัดสินใจ (decision record) &middot; 2026-11-11</div>
+</div></header>
+<div class="wrap">
+<nav class="toc"><strong>ไปที่:</strong> <a href="#setup">วิธีทดสอบ</a><a href="#constant">ตัวชี้วัด</a>
+<a href="#dimensions">มิติที่ใช้วัด</a><a href="#result">ผลลัพธ์การแบ่งกลุ่ม</a><a href="#proscons">ข้อดี-ข้อเสีย</a>
+<a href="#conclusion">สรุปเหตุผลที่เลือก k=5</a></nav>
+
+<h2 class="section gold" id="setup">วิธีทดสอบ</h2>
+<p>รันโมเดล k-means แบบเดียวกับที่ใช้งานจริง (<code>src/clustering.py</code>, seed และ n_init เดิมทุกประการ) ซ้ำสำหรับ
+k=2, 5, 6 บนชุดข้อมูล 312 หน่วยพื้นที่บริการ (dim_area) ทั้งหมด <strong>แบบ read-only ไม่มีการเขียนผลลัพธ์กลับเข้า
+gold schema</strong> เพื่อเปรียบเทียบกันเท่านั้น ไม่กระทบข้อมูลจริงที่ใช้งานอยู่</p>
+<p class="table-desc">ภาพแผนที่และกราฟในเอกสารนี้สร้างจาก <code>notebooks/ml4_k_comparison_maps.ipynb</code> (รันบน Google Colab
+หรือ Jupyter ทั่วไป โดยอ่านข้อมูลจากสแนปช็อตที่ export ไว้ล่วงหน้าใน <code>notebooks/data/</code> ไม่เชื่อมต่อฐานข้อมูลสด
+เนื่องจาก Colab เข้าถึง <code>localhost</code> ของเครื่องที่รันคลังข้อมูลไม่ได้) — รันซ้ำเพื่ออัปเดตภาพได้ทุกเมื่อที่ข้อมูลเปลี่ยน</p>
+
+<h2 class="section gold" id="constant">1. ตัวชี้วัด (Constant / Cluster-validity metrics)</h2>
+<table class="cols">
+<tr><th>k</th><th>inertia (ยิ่งน้อยยิ่งแน่น)</th><th>silhouette (ยิ่งมากยิ่งแยกชัด)</th>
+<th>ARI (kmeans vs ward)</th><th>ความเสถียรเฉลี่ย (bootstrap)</th><th>จำนวนหน่วยไม่เสถียร</th></tr>
+<tr><td class="num">2</td><td class="num">940.8</td><td class="num"><strong>0.347</strong> (สูงสุด)</td>
+<td class="num">0.469</td><td class="num"><strong>0.982</strong> (สูงสุด)</td><td class="num"><strong>3</strong> (น้อยสุด)</td></tr>
+<tr><td class="num">5</td><td class="num">518.3</td><td class="num">0.316</td>
+<td class="num">0.801</td><td class="num">0.914</td><td class="num">12</td></tr>
+<tr><td class="num">6</td><td class="num">466.1</td><td class="num">0.316</td>
+<td class="num"><strong>0.857</strong> (สูงสุด)</td><td class="num">0.851</td><td class="num">41 (มากสุด)</td></tr>
+</table>
+<p class="table-desc"><strong>ARI (Adjusted Rand Index)</strong> วัดว่าอัลกอริทึม k-means กับ Ward's agglomerative
+clustering เห็นพ้องกันแค่ไหนที่ค่า k เดียวกัน (ยิ่งสูงยิ่งน่าเชื่อถือว่าการแบ่งกลุ่มไม่ได้ขึ้นกับอัลกอริทึมที่เลือก) &middot;
+<strong>ความเสถียร (stability)</strong> วัดจาก bootstrap resampling 200 รอบ: หน่วยพื้นที่หนึ่งถูกจัดเข้ากลุ่มเดิมกี่ % เมื่อสุ่มตัวอย่างซ้ำ
+&middot; <strong>หน่วยไม่เสถียร</strong> = จำนวนหน่วยที่ความเสถียร &lt; 60% (threshold เดียวกับที่โมเดลจริงใช้ตัดสิน <code>unstable</code> flag)</p>
+
+<h2 class="section gold" id="dimensions">2. มิติที่ใช้วัด (Dimensions / Features)</h2>
+<p>ทั้ง 3 ค่า k ใช้ 5 มิติเดียวกันทุกประการ (ค่า z-score เทียบกับค่าเฉลี่ยของทั้ง 312 หน่วย) ต่างกันเฉพาะจำนวนกลุ่มที่แบ่ง:</p>
+<table class="cols">
+<tr><th>มิติ (feature)</th><th>ความหมาย</th></tr>
+<tr><td>log_density</td><td>ความหนาแน่นประชากร (log-transformed)</td></tr>
+<tr><td>pct014</td><td>สัดส่วนประชากรอายุ 0-14 ปี (เด็ก)</td></tr>
+<tr><td>pct60</td><td>สัดส่วนประชากรอายุ 60 ปีขึ้นไป (สูงวัย)</td></tr>
+<tr><td>pop_growth</td><td>อัตราเติบโตประชากร (CAGR ระหว่างปีที่มีข้อมูลเก่าสุด-ใหม่สุด)</td></tr>
+<tr><td>log_factory_workers</td><td>จำนวนแรงงานในโรงงานที่จดทะเบียน (log-transformed)</td></tr>
+</table>
+
+<h2 class="section gold" id="result">3. ผลลัพธ์การแบ่งกลุ่ม (Result)</h2>
+
+<h3 style="margin-top:28px">k=2 — แบ่งหยาบที่สุด (2 กลุ่ม)</h3>
+<table class="cols">
+<tr><th>กลุ่ม</th><th>จำนวนหน่วย</th><th>ชื่อกลุ่มที่ระบบตั้งให้</th></tr>
+<tr><td>C1</td><td class="num">151</td><td>เด็กน้อย–สูงวัย–หนาแน่น–ประชากรหด <span style="color:var(--muted)">(ย่านเมืองเก่าหนาแน่น)</span></td></tr>
+<tr><td>C2</td><td class="num">161</td><td>เด็กมาก–สูงวัยน้อย–เบาบาง–ประชากรเพิ่ม <span style="color:var(--muted)">(ย่านชานเมืองเติบโต)</span></td></tr>
+</table>
+<p class="table-desc">แบ่งพื้นที่ทั้งหมดเป็นแค่ 2 ฝั่งกว้าง ๆ คือ "เมืองเก่า" กับ "ชานเมืองใหม่" เท่านั้น ไม่เห็นความแตกต่างด้านอุตสาหกรรม/โรงงานเลย</p>
+<div class="figwrap"><img src="assets/ml4_k_comparison/k2_maps.png" alt="k=2 maps">
+<div class="cap">แผนที่พื้นที่ครอบคลุมทั้งหมด (ซ้าย) และซูมรอบ KMCH 10 กม. (ขวา) — k=2</div></div>
+<div class="figwrap"><img src="assets/ml4_k_comparison/k2_breakdown.png" alt="k=2 breakdown">
+<div class="cap">แจกแจงกลุ่มตามระยะห่างจาก KMCH — k=2</div></div>
+
+<h3 style="margin-top:28px">k=5 — ตัวเลือกที่แนะนำ</h3>
+<table class="cols">
+<tr><th>กลุ่ม</th><th>จำนวนหน่วย</th><th>ชื่อกลุ่มที่ระบบตั้งให้</th></tr>
+<tr><td>C1</td><td class="num">107</td><td>หนาแน่น–แรงงานโรงงานสูง–เด็กน้อย</td></tr>
+<tr><td>C2</td><td class="num">49</td><td>สูงวัยน้อย–ประชากรเพิ่ม–เด็กมาก–แรงงานโรงงานสูง</td></tr>
+<tr><td>C3</td><td class="num">33</td><td>แรงงานโรงงานต่ำ–เบาบาง</td></tr>
+<tr><td>C4</td><td class="num">69</td><td>เบาบาง–เด็กมาก</td></tr>
+<tr><td>C5</td><td class="num">54</td><td>ประชากรหด–สูงวัย–เด็กน้อย–หนาแน่น–แรงงานโรงงานต่ำ</td></tr>
+</table>
+<div class="figwrap"><img src="assets/ml4_k_comparison/k5_maps.png" alt="k=5 maps">
+<div class="cap">แผนที่พื้นที่ครอบคลุมทั้งหมด (ซ้าย) และซูมรอบ KMCH 10 กม. (ขวา) — k=5</div></div>
+<div class="figwrap"><img src="assets/ml4_k_comparison/k5_breakdown.png" alt="k=5 breakdown">
+<div class="cap">แจกแจงกลุ่มตามระยะห่างจาก KMCH — k=5</div></div>
+
+<h3 style="margin-top:28px">k=6 — ค่าเดิมที่ใช้งานอยู่ (ตรงกับ area_profile_cluster_R2.csv)</h3>
+<table class="cols">
+<tr><th>กลุ่ม</th><th>จำนวนหน่วย</th><th>ชื่อกลุ่มที่ระบบตั้งให้</th></tr>
+<tr><td>C1</td><td class="num">52</td><td>เบาบาง</td></tr>
+<tr><td>C2</td><td class="num">54</td><td>ประชากรหด–สูงวัย–เด็กน้อย–หนาแน่น–แรงงานโรงงานต่ำ</td></tr>
+<tr><td>C3</td><td class="num">47</td><td>สูงวัยน้อย–ประชากรเพิ่ม–เด็กมาก–แรงงานโรงงานสูง</td></tr>
+<tr><td>C4</td><td class="num">106</td><td>หนาแน่น–แรงงานโรงงานสูง–เด็กน้อย</td></tr>
+<tr><td>C5</td><td class="num">27</td><td>แรงงานโรงงานต่ำ–เบาบาง–สูงวัย</td></tr>
+<tr><td>C6</td><td class="num">26</td><td>เด็กมาก–เบาบาง–แรงงานโรงงานต่ำ–สูงวัยน้อย–ประชากรเพิ่ม</td></tr>
+</table>
+<div class="figwrap"><img src="assets/ml4_k_comparison/k6_maps.png" alt="k=6 maps">
+<div class="cap">แผนที่พื้นที่ครอบคลุมทั้งหมด (ซ้าย) และซูมรอบ KMCH 10 กม. (ขวา) — k=6</div></div>
+<div class="figwrap"><img src="assets/ml4_k_comparison/k6_breakdown.png" alt="k=6 breakdown">
+<div class="cap">แจกแจงกลุ่มตามระยะห่างจาก KMCH — k=6</div></div>
+
+<div class="callout"><strong>ข้อสังเกตสำคัญ:</strong> เมื่อเทียบ k=5 กับ k=6 แบบกลุ่มต่อกลุ่ม จะเห็นว่า 3 กลุ่มฝั่ง "เมืองหนาแน่น/อุตสาหกรรม"
+ของ k=6 (C2, C3, C4 ในตาราง k=6) แทบจะเหมือนกับ k=5 ทุกประการ (ขนาดกลุ่มต่างกันไม่เกิน 2 หน่วย ชื่อกลุ่มเหมือนกันทุกตัวอักษร)
+<strong>ความแตกต่างทั้งหมดกระจุกอยู่ที่ฝั่ง "เบาบาง/ชนบท" เท่านั้น</strong> — k=6 แยกพื้นที่เบาบาะออกเป็น 3 แบบย่อย (เบาบางเฉย ๆ /
+เบาบาง+สูงวัย / เบาบาง+เด็กมาก+เติบโต) ในขณะที่ k=5 รวมเหลือแค่ 2 แบบ (แรงงานโรงงานต่ำ+เบาบาง / เบาบาง+เด็กมาก)</div>
+
+<h2 class="section gold" id="proscons">4. ข้อดี-ข้อเสียของแต่ละค่า k</h2>
+<div class="kcol">
+<div class="kcard">
+<span class="badge">k = 2</span>
+<h3>แบ่งหยาบ เสถียรที่สุด</h3>
+<ul class="pros">
+<li>ความเสถียรสูงสุด (98.2%) หน่วยไม่เสถียรแค่ 3 หน่วย</li>
+<li>Silhouette สูงสุด (0.347) — การแบ่งกลุ่มคมชัดที่สุดทางสถิติ</li>
+</ul>
+<ul class="cons">
+<li>แยกรายละเอียดได้แค่ 2 แบบ ไม่พอใช้บรรยายลักษณะชุมชนที่หลากหลาย</li>
+<li>ไม่เห็นความแตกต่างด้านอุตสาหกรรม/โรงงานเลย</li>
+<li>ARI ต่ำสุด (0.469) — k-means กับ Ward เห็นไม่ค่อยตรงกัน</li>
+</ul>
+</div>
+<div class="kcard" style="border:2px solid var(--ok)">
+<span class="badge pick">เลือกใช้ — k = 5</span>
+<h3>จุดสมดุลที่ดีที่สุด</h3>
+<ul class="pros">
+<li>คงรายละเอียดฝั่งเมือง/อุตสาหกรรมไว้ครบ 3 แบบ เหมือน k=6 ทุกประการ</li>
+<li>ความเสถียรดีขึ้นชัดเจนจาก k=6 (91.4% เทียบ 85.1%) หน่วยไม่เสถียรลดจาก 41 เหลือ 12</li>
+<li>ARI ยังสูง (0.801) ถือว่า "เห็นพ้องกันมาก" ตามมาตรฐานทั่วไป</li>
+<li>Silhouette เท่ากับ k=6 เป๊ะ (0.316) ไม่เสียคุณภาพการแยกกลุ่ม</li>
+</ul>
+<ul class="cons">
+<li>ไม่ตรงกับรูปแบบ 6 กลุ่มของ area_profile_cluster_R2.csv ที่เป็นต้นแบบเดิม</li>
+<li>สูญเสียความละเอียดฝั่งชนบท/เบาบาง — แยกไม่ออกระหว่าง "ชนบทสูงวัย" กับ "ชนบทกำลังเติบโต"</li>
+<li>เปลี่ยน k ต้องรันโมเดลใหม่ทั้งหมด (ไม่ใช่แค่รวมกลุ่มเดิม) — ป้ายกำกับทุกหน่วยเปลี่ยนใหม่</li>
+</ul>
+</div>
+<div class="kcard">
+<span class="badge">k = 6</span>
+<h3>ค่าเดิม ตรงต้นแบบ R2</h3>
+<ul class="pros">
+<li>ARI สูงสุด (0.857) — ความสอดคล้องระหว่างอัลกอริทึมดีที่สุด</li>
+<li>ตรงกับรูปแบบของ area_profile_cluster_R2.csv ที่เป็นต้นแบบการออกแบบ</li>
+<li>แยกฝั่งชนบทได้ละเอียดกว่า (3 แบบย่อย แทนที่จะเป็น 2)</li>
+</ul>
+<ul class="cons">
+<li>ความเสถียรต่ำสุด (85.1%) — หน่วยไม่เสถียรถึง 41 หน่วย (~13% ของทั้งหมด) เสี่ยงต่อการสลับกลุ่มเมื่อข้อมูลเปลี่ยนเล็กน้อย</li>
+<li>ไม่ได้เลือกจากเกณฑ์ cluster-validity ใด ๆ แต่เลือกเพื่อให้ตรงรูปแบบอ้างอิงเท่านั้น</li>
+</ul>
+</div>
+</div>
+
+<h2 class="section gold" id="conclusion">5. สรุปเหตุผลที่เลือก k=5</h2>
+<div class="callout ok">
+<strong>เลือกใช้ k=5</strong> เพราะให้ความเสถียรทางสถิติที่ดีขึ้นอย่างมีนัยสำคัญจาก k=6 (หน่วยไม่เสถียรลดลงจาก 41 เหลือ 12 หน่วย
+หรือลดลงกว่า 3 เท่า) โดย<strong>แทบไม่เสียรายละเอียดที่มีประโยชน์จริง</strong> — กลุ่มฝั่งเมืองหนาแน่น/อุตสาหกรรม/ผู้สูงวัยที่เป็นประโยชน์ต่อการวิเคราะห์
+มากที่สุดยังคงแยกได้ครบทั้ง 3 แบบเหมือนเดิมทุกประการ ส่วนรายละเอียดที่เสียไปจำกัดอยู่แค่การแยกย่อยพื้นที่ชนบท/เบาบางเท่านั้น
+ซึ่งมีความสำคัญรองลงมาสำหรับเป้าหมายการวิเคราะห์พื้นที่บริการของ KMCH (ส่วนใหญ่เป็นพื้นที่เขตเมือง/กึ่งเมือง)
+</div>
+<div class="callout warn"><strong>ข้อควรทำเมื่อเปลี่ยนจริง:</strong> ตามหลักการของโปรเจกต์นี้ ("เปลี่ยน threshold/พารามิเตอร์ = ต้องขึ้นเวอร์ชันใหม่
+ห้ามตีความผลเดิมซ้ำแบบเงียบ ๆ") การเปลี่ยนจาก k=6 เป็น k=5 ควรปรับ <code>config.ML4_K</code> พร้อมเปลี่ยนป้ายเวอร์ชันจาก
+<code>ML4-R2</code> เป็น <code>ML4-R3</code> (หรือเทียบเท่า) ไม่ใช่เขียนทับ R2 เดิมแบบไม่ระบุเวอร์ชัน เพื่อให้ยังสืบย้อนได้ว่าผลลัพธ์ชุดไหนมาจากโมเดลเวอร์ชันใด</div>
+
+<footer class="page">วิเคราะห์โดยรัน k-means ซ้ำแบบ read-only บนข้อมูลจริง ไม่มีการเขียนผลลัพธ์กลับเข้า gold schema &middot;
+โค้ดโมเดลจริงอยู่ที่ <code>src/clustering.py</code> &middot; เอกสารนี้เป็นบันทึกประกอบการตัดสินใจ ไม่ใช่เอกสาร deploy
+(ดู <code>01_deploy.th.html</code> สำหรับการติดตั้ง)</footer>
+</div>
+</body></html>

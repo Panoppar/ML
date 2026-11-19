@@ -1,8 +1,8 @@
-"""ML4-R2: unsupervised cluster-profile discovery (k-means, bootstrap
-stability), 5-feature revision. Reconstructed from a real reference output
-(area_profile_cluster_R2.csv, k=6, 312 units -- ALL catchment units, not
+"""ML4-R3: unsupervised cluster-profile discovery (k-means, bootstrap
+stability), 5-feature revision. R2 reconstructed k=6 from a real reference
+output (area_profile_cluster_R2.csv, 312 units -- ALL catchment units, not
 just is_catchment=1, confirmed by Chachoengsao outer-district unit codes
-appearing in it) rather than from literal source, since this "R2" variant
+appearing in it) rather than from literal source, since that "R2" variant
 isn't in the originally-captured notebook export. 3 of its 5 features match
 the original ML4 (log_density, pct014, pct60); 2 are new, inferred from the
 reference's own Thai profile-name vocabulary:
@@ -13,11 +13,20 @@ reference's own Thai profile-name vocabulary:
   - "แรงงานโรงงานสูง"/"แรงงานโรงงานต่ำ" (high/low factory labor) ->
     gold.agg_industrial_concentration_by_unit.workers_registered.
 
-k is fixed at config.K_RANGE's R2 value (6), not auto-selected via
-silhouette/ARI like the original ML4 -- the Ward/ARI consistency check is
-kept as a diagnostic only, not a selection gate.
+R3 switches k from R2's 6 to 5 -- not a feature change, a cluster-count
+decision based on comparing k=2/5/6 directly: k=5 cuts bootstrap-unstable
+units from 41 to 12 (mean stability 85.1% -> 91.4%) while keeping the 3
+dense/urban/industrial clusters essentially unchanged from R2 (same names,
+sizes within 2 units); only the sparse/rural side loses a sub-split (3
+flavors -> 2). See docs/02_ml4_k_selection.th.html for the full writeup
+this decision is based on, and notebooks/ml4_k_comparison_maps.ipynb for
+the maps comparing k=2/5/6 directly.
 
-Profile naming reverse-engineered from the reference's own label pattern
+k is fixed at config.ML4_K, not auto-selected via silhouette/ARI like the
+original ML4 -- the Ward/ARI consistency check is kept as a diagnostic
+only, not a selection gate.
+
+Profile naming reverse-engineered from R2 reference's own label pattern
 (1-4 descriptors per cluster, e.g. C5 = "หนาแน่น" alone vs C1 = 4 joined
 descriptors): for each cluster centroid, a feature is named only if its
 |z-score| clears a salience threshold, ordered most-salient-first -- not
@@ -177,7 +186,7 @@ def run_ml4(dim_area: pd.DataFrame, pop_frame: pd.DataFrame, pop_history: pd.Dat
     out["algorithm"] = "kmeans"
     out["seed"] = config.SEED
     out["feature_version"] = config.FEATURE_VERSION
-    out["ml4_rule"] = "ML4-R2"
-    out["status"] = "parallel_R2"
+    out["ml4_rule"] = "ML4-R3"
+    out["status"] = "production_R3"
     out["run_date"] = config.RUN_DATE
     return out

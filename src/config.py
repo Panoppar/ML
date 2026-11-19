@@ -49,8 +49,15 @@ SOURCE_ID = {
 
 # ML4 (section 7) -- k-means/Ward + bootstrap stability
 SEED = 42
-K_RANGE = range(2, 9)  # kept for reference/diagnostics; ML4-R2 fixes k below instead of selecting from this range
-ML4_K = 6  # ML4-R2: fixed cluster count, matches area_profile_cluster_R2.csv's reference run
+K_RANGE = range(2, 9)  # kept for reference/diagnostics; ML4-R3 fixes k below instead of selecting from this range
+ML4_K = 5  # ML4-R3: fixed cluster count -- chosen over R2's k=6 for materially better bootstrap
+# stability (41 -> 12 unstable units, mean stability 85.1% -> 91.4%) at the cost of one fewer
+# distinct community archetype; the 3 dense/urban/industrial clusters carry over to k=5 almost
+# unchanged (same names, sizes within 2 units), all the lost detail is in the sparse/rural split
+# (3 sub-flavors -> 2). See docs/02_ml4_k_selection.th.html for the full k=2/5/6 comparison this
+# decision is based on. Per this project's own versioning rule ("changing a threshold = new
+# version, never silently reinterpret old results"), this bumped the tag from ML4-R2 to ML4-R3
+# rather than reusing R2 under a different k.
 N_INIT = 50
 N_BOOT = 200
 BOOT_N_INIT = 20
