@@ -49,15 +49,17 @@ SOURCE_ID = {
 
 # ML4 (section 7) -- k-means/Ward + bootstrap stability
 SEED = 42
-K_RANGE = range(2, 9)  # kept for reference/diagnostics; ML4-R3 fixes k below instead of selecting from this range
-ML4_K = 5  # ML4-R3: fixed cluster count -- chosen over R2's k=6 for materially better bootstrap
-# stability (41 -> 12 unstable units, mean stability 85.1% -> 91.4%) at the cost of one fewer
-# distinct community archetype; the 3 dense/urban/industrial clusters carry over to k=5 almost
-# unchanged (same names, sizes within 2 units), all the lost detail is in the sparse/rural split
-# (3 sub-flavors -> 2). See docs/02_ml4_k_selection.th.html for the full k=2/5/6 comparison this
-# decision is based on. Per this project's own versioning rule ("changing a threshold = new
-# version, never silently reinterpret old results"), this bumped the tag from ML4-R2 to ML4-R3
-# rather than reusing R2 under a different k.
+K_RANGE = range(2, 9)  # kept for reference/diagnostics; ML4-R4 fixes k below instead of selecting from this range
+ML4_K = 6  # ML4-R4: reverted to k=6 on explicit direction, overriding R3's own k=5 choice.
+# R3 picked k=5 over k=6 specifically because it cut bootstrap-unstable units from 41 to 12
+# (mean stability 85.1% -> 91.4%, see docs/02_ml4_k_selection.th.html) -- that finding has not
+# been re-run or superseded by new analysis, so going back to k=6 is expected to reproduce
+# roughly R2's weaker stability (~41 unstable units), not an improvement. Re-run the bootstrap
+# stability check after this pipeline run and confirm the resulting numbers are acceptable before
+# treating R4's output as production-ready.
+# Per this project's own versioning rule ("changing a threshold = new version, never silently
+# reinterpret old results"), this bumps the tag from ML4-R3 to ML4-R4 rather than reusing R3
+# under a different k.
 N_INIT = 50
 N_BOOT = 200
 BOOT_N_INIT = 20

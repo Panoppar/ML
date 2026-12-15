@@ -1,4 +1,4 @@
-"""ML4-R3: unsupervised cluster-profile discovery (k-means, bootstrap
+"""ML4-R4: unsupervised cluster-profile discovery (k-means, bootstrap
 stability), 5-feature revision. R2 reconstructed k=6 from a real reference
 output (area_profile_cluster_R2.csv, 312 units -- ALL catchment units, not
 just is_catchment=1, confirmed by Chachoengsao outer-district unit codes
@@ -13,14 +13,21 @@ reference's own Thai profile-name vocabulary:
   - "แรงงานโรงงานสูง"/"แรงงานโรงงานต่ำ" (high/low factory labor) ->
     gold.agg_industrial_concentration_by_unit.workers_registered.
 
-R3 switches k from R2's 6 to 5 -- not a feature change, a cluster-count
-decision based on comparing k=2/5/6 directly: k=5 cuts bootstrap-unstable
+R3 switched k from R2's 6 to 5 -- not a feature change, a cluster-count
+decision based on comparing k=2/5/6 directly: k=5 cut bootstrap-unstable
 units from 41 to 12 (mean stability 85.1% -> 91.4%) while keeping the 3
 dense/urban/industrial clusters essentially unchanged from R2 (same names,
-sizes within 2 units); only the sparse/rural side loses a sub-split (3
+sizes within 2 units); only the sparse/rural side lost a sub-split (3
 flavors -> 2). See docs/02_ml4_k_selection.th.html for the full writeup
-this decision is based on, and notebooks/ml4_k_comparison_maps.ipynb for
+that decision was based on, and notebooks/ml4_k_comparison_maps.ipynb for
 the maps comparing k=2/5/6 directly.
+
+R4 reverts k to 6 on explicit direction, overriding R3's own choice above --
+this was NOT re-derived from a new stability comparison, so expect roughly
+R2's weaker bootstrap stability (~41 unstable units) to reappear rather than
+R3's ~12. Re-check the bootstrap stability output after running this and
+confirm it's acceptable before treating R4 as production-ready; if not,
+either revert to R3 (k=5) or investigate why k=6 is unstable before shipping.
 
 k is fixed at config.ML4_K, not auto-selected via silhouette/ARI like the
 original ML4 -- the Ward/ARI consistency check is kept as a diagnostic
@@ -186,7 +193,7 @@ def run_ml4(dim_area: pd.DataFrame, pop_frame: pd.DataFrame, pop_history: pd.Dat
     out["algorithm"] = "kmeans"
     out["seed"] = config.SEED
     out["feature_version"] = config.FEATURE_VERSION
-    out["ml4_rule"] = "ML4-R3"
-    out["status"] = "production_R3"
+    out["ml4_rule"] = "ML4-R4"
+    out["status"] = "production_R4"
     out["run_date"] = config.RUN_DATE
     return out
