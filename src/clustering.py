@@ -122,7 +122,15 @@ def _profile_name(centroid_z: dict) -> str:
         feat, z = max(centroid_z.items(), key=lambda item: abs(item[1]))
         salient = [(feat, z)]
     labels = [_FEATURE_LABELS[feat][1 if z > 0 else 0] for feat, z in salient]
-    return "–".join(labels)
+    # Natural Thai list phrasing ("A B และ C"), not a raw en-dash-joined
+    # keyword tag chain -- purely cosmetic (same salience selection, same
+    # descriptor words, same cluster assignment), so this does NOT bump
+    # FEATURE_VERSION: nothing about which cluster a unit belongs to, or
+    # how stability is computed, changes.
+    prefix = "พื้นที่"
+    if len(labels) == 1:
+        return f"{prefix}{labels[0]}"
+    return f"{prefix}" + " ".join(labels[:-1]) + f" และ{labels[-1]}"
 
 
 def run_ml4(dim_area: pd.DataFrame, pop_frame: pd.DataFrame, pop_history: pd.DataFrame,
