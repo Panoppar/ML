@@ -52,12 +52,18 @@ FEATURE_COLS = ["log_density", "pct014", "pct60", "pop_growth", "log_factory_wor
 
 # (feature, low_label, high_label) -- label chosen by the centroid's z-score
 # sign; a feature is only included in a cluster's name if |z| >= SALIENCE_Z.
+# Phrases (not bare adjectives) so the joined name reads as "a dense urban
+# zone and an aging society", not a dash-joined keyword chain -- reuses the
+# same Thai vocabulary already used for the CL-G/CL-D rule labels
+# (เขตอุตสาหกรรม, สังคมสูงวัย) where the concept overlaps, so the two
+# labeling systems (rule-based CL-G/CL-D vs this ML4 clustering) read
+# consistently rather than using different words for the same idea.
 _FEATURE_LABELS = {
-    "log_density": ("เบาบาง", "หนาแน่น"),
-    "pct014": ("เด็กน้อย", "เด็กมาก"),
-    "pct60": ("สูงวัยน้อย", "สูงวัย"),
-    "pop_growth": ("ประชากรหด", "ประชากรเพิ่ม"),
-    "log_factory_workers": ("แรงงานโรงงานต่ำ", "แรงงานโรงงานสูง"),
+    "log_density": ("เขตชนบท", "เขตเมืองหนาแน่น"),
+    "pct014": ("สัดส่วนเด็กต่ำ", "สัดส่วนเด็กสูง"),
+    "pct60": ("สังคมวัยหนุ่มสาว", "สังคมสูงวัย"),
+    "pop_growth": ("ประชากรถดถอย", "ประชากรขยายตัว"),
+    "log_factory_workers": ("นอกเขตอุตสาหกรรม", "เขตอุตสาหกรรม"),
 }
 SALIENCE_Z = 0.4
 
@@ -122,15 +128,14 @@ def _profile_name(centroid_z: dict) -> str:
         feat, z = max(centroid_z.items(), key=lambda item: abs(item[1]))
         salient = [(feat, z)]
     labels = [_FEATURE_LABELS[feat][1 if z > 0 else 0] for feat, z in salient]
-    # Natural Thai list phrasing ("A B และ C"), not a raw en-dash-joined
-    # keyword tag chain -- purely cosmetic (same salience selection, same
-    # descriptor words, same cluster assignment), so this does NOT bump
-    # FEATURE_VERSION: nothing about which cluster a unit belongs to, or
-    # how stability is computed, changes.
-    prefix = "พื้นที่"
+    # Natural Thai list phrasing ("A B และ C") from full descriptive phrases,
+    # not a raw en-dash-joined keyword tag chain -- purely cosmetic (same
+    # salience selection, same cluster assignment), so this does NOT bump
+    # FEATURE_VERSION: nothing about which cluster a unit belongs to, or how
+    # stability is computed, changes -- only how the name reads.
     if len(labels) == 1:
-        return f"{prefix}{labels[0]}"
-    return f"{prefix}" + " ".join(labels[:-1]) + f" และ{labels[-1]}"
+        return labels[0]
+    return " ".join(labels[:-1]) + f" และ{labels[-1]}"
 
 
 def run_ml4(dim_area: pd.DataFrame, pop_frame: pd.DataFrame, pop_history: pd.DataFrame,
