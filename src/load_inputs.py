@@ -19,7 +19,7 @@ from pii_guard import guard_pii
 def load_dim_area(conn) -> pd.DataFrame:
     df = fetch_df(conn, """
         SELECT area_key, unit_code, unit_th, member_codes, province_code, amphoe_code,
-               is_catchment, area_km2, centroid_lat, centroid_lon, catchment_tier
+               is_catchment, area_km2, centroid_lat, centroid_lon, catchment_tier, dist_to_kmch_km
         FROM dim_area
     """)
     df["is_catchment"] = df["is_catchment"].astype(bool)

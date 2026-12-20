@@ -69,6 +69,26 @@ JACC_DISSOLVE = 0.5
 ARI_KM_WARD_MIN = 0.5
 UNIT_STAB_MIN = 0.6
 
+# AUCC-R1 (src/clustering_aucc.py + src/priority_aucc.py) -- a second,
+# parallel clustering + priority methodology ported from an external
+# AUCC-paper patch, run alongside (not replacing) the production ML4 above.
+# Named "AUCC-R1", NOT "ML4-R3": that tag is already taken in this project's
+# own history (ML4_K's comment above / docs/02_ml4_k_selection.th.html --
+# k=5, bootstrap-stability-selected, a different method entirely). Reusing
+# it here would silently reinterpret an existing tag, which this project's
+# own versioning rule forbids.
+ML4_RULE = "AUCC-R1"
+ML4_STATUS = "parallel_AUCC_R1"
+AUCC_K_RANGE = range(1, 9)  # k=1 is tested too (gap statistic's "no cluster structure" check) -- kept
+# separate from K_RANGE above, which belongs to the unrelated production ML4 diagnostics.
+GAP_B = 100
+GAP_N_INIT = 10
+JACC_CLUSTER_MIN = 0.6  # gate on AUCC-R1's own cluster-level Jaccard; distinct from JACC_STABLE/JACC_DISSOLVE above
+MIN_CLUSTER_SHARE = 0.05
+NAME_Z = 0.5
+NAME_MAX = 4
+D0_KM = 30.0  # Gaussian access-decay distance (km) for priority.py's gauss_decay()
+
 EPS = 1e-9
 
 

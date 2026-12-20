@@ -78,7 +78,42 @@ def write_profile(conn, profile_df, dim_area) -> int:
     return len(rows)
 
 
-def run(conn, long_df, profile_df, dim_area) -> None:
+def write_priority(conn, priority_df, dim_area) -> int:
+    if priority_df is None or priority_df.empty:
+        print("[writeback] ml4_area_priority: no AUCC-R1 profile this run, skipping")
+        return 0
+    area_key_by_unit = dim_area.set_index("unit_code")["area_key"].to_dict()
+    rows = []
+    for r in priority_df.itertuples(index=False):
+        area_key = area_key_by_unit.get(r.unit_code)
+        if area_key is None:
+            continue
+        rows.append((
+            area_key, r.cluster_id, r.profile_name, _null_safe(r.dist_km), r.catchment_tier,
+            bool(r.in_service), _null_safe(r.access_w), _null_safe(r.pop_total), _null_safe(r.pop_60p),
+            _null_safe(r.pop_0_14), _null_safe(r.workers), _null_safe(r.pop_change_5y),
+            _null_safe(r.mp_elderly), _null_safe(r.mp_child), _null_safe(r.mp_occupational),
+            _null_safe(r.mp_general), _null_safe(r.priority_score), _null_safe(r.priority_rank),
+            _null_safe(r.stability), bool(r.unstable), r.driver, r.package, r.action,
+            r.ml4_rule, r.run_date,
+        ))
+    # Same INSERT IGNORE, append-only pattern as write_profile -- kmch_ml_rw
+    # is granted INSERT-only on this table too (sql/00_init_schemas_and_grants.sql).
+    insert_sql = (
+        "INSERT IGNORE INTO ml4_area_priority "
+        "(area_key, cluster_id, profile_name, dist_km, catchment_tier, in_service, access_w, "
+        "pop_total, pop_60p, pop_0_14, workers, pop_change_5y, mp_elderly, mp_child, mp_occupational, "
+        "mp_general, priority_score, priority_rank, stability, unstable, driver, package, action, "
+        "ml4_rule, run_date) "
+        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
+    )
+    with conn.cursor() as cur:
+        cur.executemany(insert_sql, rows)
+    conn.commit()
+    return len(rows)
+
+
+def run(conn, long_df, profile_df, dim_area, priority_df=None) -> None:
     ok, reasons = qc_gate(long_df)
     if not ok:
         raise QCGateFailure("QC gate failed, not writing to DW: " + "; ".join(reasons))
@@ -89,3 +124,7 @@ def run(conn, long_df, profile_df, dim_area) -> None:
     n_profile = write_profile(conn, profile_df, dim_area)
     if n_profile:
         print(f"[writeback] ml_area_profile_cluster: {n_profile} rows (run_date={config.RUN_DATE})")
+
+    n_priority = write_priority(conn, priority_df, dim_area)
+    if n_priority:
+        print(f"[writeback] ml4_area_priority: {n_priority} rows (run_date={config.RUN_DATE})")

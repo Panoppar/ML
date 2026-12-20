@@ -11,6 +11,8 @@ from clustering import run_ml4
 from combine_qc import combine_wide, qc_checks
 from labels import label_all, population_frame
 from writeback import QCGateFailure, run as writeback_run
+import clustering_aucc
+import priority_aucc
 
 
 def main() -> None:
@@ -40,9 +42,18 @@ def main() -> None:
     else:
         print("[ml4] no stable k found this run -- area_profile_cluster skipped")
 
+    print("\n=== AUCC-R1: parallel clustering + priority (experimental, alongside ML4 above) ===")
+    aucc_profile_df = clustering_aucc.run_ml4(inputs["dim_area"], pop_frame, inputs["pop_history"], inputs["lq_summary"])
+    aucc_priority_df = None
+    if aucc_profile_df is not None:
+        print(f"[ml4-aucc] profile: {len(aucc_profile_df)} rows, k={aucc_profile_df['k'].iloc[0]}")
+        aucc_priority_df = priority_aucc.run_priority(inputs["dim_area"], aucc_profile_df, labels=long_df)
+    else:
+        print("[ml4-aucc] no stable k found this run -- ml4_area_priority skipped")
+
     print("\n=== WRITEBACK ===")
     try:
-        writeback_run(conn, long_df, profile_df, inputs["dim_area"])
+        writeback_run(conn, long_df, profile_df, inputs["dim_area"], priority_df=aucc_priority_df)
     except QCGateFailure as e:
         print(f"[run] ABORTED: {e}")
         conn.close()
