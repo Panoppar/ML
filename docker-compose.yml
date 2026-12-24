@@ -41,6 +41,20 @@ services:
     # `docker compose run --rm ml-runner` (by cron or by hand), not brought
     # up by a bare `docker compose up`.
     profiles: ["ml"]
+    # Same provisioned host budget as clinical-dwh (2 vCPU / 4GB total,
+    # see clinical-dwh/docs/07_stack_inventory_for_merge.md) -- this job
+    # runs sequentially after elt-runner via cron, not concurrently, so it
+    # isn't competing for the same slice at the same moment, but it still
+    # shouldn't be left uncapped. cpus=2 matches the host ceiling (the
+    # gap-statistic/bootstrap step wants ~5.3-5.8 cores when unconstrained;
+    # on 2 cores it just takes longer, doesn't fail -- confirmed this is
+    # how CPU starvation behaves for this workload, unlike RAM). memory=1g
+    # is generous headroom over its measured real usage (~100-150MB peak).
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 1g
 
 networks:
   cdw-net:
