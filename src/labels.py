@@ -85,8 +85,8 @@ def classify_aging(pct60) -> str:
 
 def population_frame(pop_ref: pd.DataFrame, dim_area: pd.DataFrame) -> pd.DataFrame:
     """-> pop_ref enriched with pop_denom/density/pct60/pct014/unk_share,
-    indexed by area_key. Shared by every rule below AND by clustering.py's
-    ML4 feature-building, so density is computed exactly once, consistently."""
+    indexed by area_key. Shared by every rule below AND by clustering_aucc.py's
+    feature-building, so density is computed exactly once, consistently."""
     p = pop_ref.copy()
     age_cols = [c for c in p.columns if c.startswith("coarse_")]
     p["pop_known"] = p[age_cols].sum(axis=1, skipna=True)

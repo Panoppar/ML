@@ -47,43 +47,29 @@ SOURCE_ID = {
     "FOREIGN_WORKERS": "DOE_FW_ALL_2569", "BOUNDARY": "ADM3_POLY_v1.0.0",
 }
 
-# ML4 (section 7) -- k-means/Ward + bootstrap stability
+# Clustering (section 7) -- shared settings used by AUCC-R1 (src/clustering_aucc.py)
 SEED = 42
-K_RANGE = range(2, 9)  # kept for reference/diagnostics; ML4-R4 fixes k below instead of selecting from this range
-ML4_K = 6  # ML4-R4: reverted to k=6 on explicit direction, overriding R3's own k=5 choice.
-# R3 picked k=5 over k=6 specifically because it cut bootstrap-unstable units from 41 to 12
-# (mean stability 85.1% -> 91.4%, see docs/02_ml4_k_selection.th.html) -- that finding has not
-# been re-run or superseded by new analysis, so going back to k=6 is expected to reproduce
-# roughly R2's weaker stability (~41 unstable units), not an improvement. Re-run the bootstrap
-# stability check after this pipeline run and confirm the resulting numbers are acceptable before
-# treating R4's output as production-ready.
-# Per this project's own versioning rule ("changing a threshold = new version, never silently
-# reinterpret old results"), this bumps the tag from ML4-R3 to ML4-R4 rather than reusing R3
-# under a different k.
 N_INIT = 50
 N_BOOT = 200
 BOOT_N_INIT = 20
 ARI_MIN = 0.7
-JACC_STABLE = 0.75
-JACC_DISSOLVE = 0.5
 ARI_KM_WARD_MIN = 0.5
 UNIT_STAB_MIN = 0.6
 
-# AUCC-R1 (src/clustering_aucc.py + src/priority_aucc.py) -- a second,
-# parallel clustering + priority methodology ported from an external
-# AUCC-paper patch, run alongside (not replacing) the production ML4 above.
-# Named "AUCC-R1", NOT "ML4-R3": that tag is already taken in this project's
-# own history (ML4_K's comment above / docs/02_ml4_k_selection.th.html --
-# k=5, bootstrap-stability-selected, a different method entirely). Reusing
-# it here would silently reinterpret an existing tag, which this project's
-# own versioning rule forbids.
+# AUCC-R1 (src/clustering_aucc.py + src/priority_aucc.py) -- the clustering and
+# priority method from the AUCC paper, and since 2027-01-02 the only one this
+# project runs. It replaced ML4-R4 (k fixed at 6), which wrote
+# ml_area_profile_cluster rows tagged ml4_rule='ML4-R4' up to then; those rows
+# stay in the table as history. Named "AUCC-R1", NOT "ML4-R3": that tag is
+# already taken in this project's own history (docs/02_ml4_k_selection.th.html
+# -- k=5, bootstrap-stability-selected, a different method). Reusing it would
+# silently reinterpret an existing tag, which this project's versioning rule forbids.
 ML4_RULE = "AUCC-R1"
-ML4_STATUS = "parallel_AUCC_R1"
-AUCC_K_RANGE = range(1, 9)  # k=1 is tested too (gap statistic's "no cluster structure" check) -- kept
-# separate from K_RANGE above, which belongs to the unrelated production ML4 diagnostics.
+ML4_STATUS = "production_AUCC_R1"
+AUCC_K_RANGE = range(1, 9)  # k=1 is tested too (gap statistic's "no cluster structure" check)
 GAP_B = 100
 GAP_N_INIT = 10
-JACC_CLUSTER_MIN = 0.6  # gate on AUCC-R1's own cluster-level Jaccard; distinct from JACC_STABLE/JACC_DISSOLVE above
+JACC_CLUSTER_MIN = 0.6  # gate on AUCC-R1's cluster-level Jaccard
 MIN_CLUSTER_SHARE = 0.05
 NAME_Z = 0.5
 NAME_MAX = 4

@@ -2,18 +2,19 @@
 statistic + bootstrap stability). Ported, with minimal changes, from an
 external patch bundle (originally labeled "ML4-R3" by its own files -- that
 tag collides with this project's own already-documented ML4-R3, a
-different k=5/bootstrap-stability method, see config.ML4_K's comment; this
+different k=5/bootstrap-stability method, see docs/02_ml4_k_selection.th.html; this
 version is renamed AUCC-R1 so the two never collide under the same tag).
 
-Runs as a SEPARATE, PARALLEL path alongside the production ML4 in
-clustering.py -- not a replacement. See src/clustering.py for the
-production method (fixed k=config.ML4_K, no auto-selection).
+Since 2027-01-02 this is the project's only clustering: it writes
+gold.ml_area_profile_cluster and feeds priority_aucc.py. It replaced ML4-R4
+(k-means with k fixed at 6, no auto-selection), whose rows stay in that
+table under ml4_rule='ML4-R4'.
 
 Validated 2026-12-20 against live warehouse data: gap statistic table,
 selected k, and cluster sizes reproduced the patch's own
 expected_k_selection.csv exactly (see scratch_validate_aucc_r1.py).
 
-Changes from this project's production ML4 (clustering.py):
+Changes from ML4-R4, the method it replaced:
   * K_RANGE = 1-8 (config.AUCC_K_RANGE). k = 1 means "no cluster structure"
     and is tested with the gap statistic (Tibshirani, Walther & Hastie
     2001), B = GAP_B reference sets drawn uniformly in the PCA-aligned box.
