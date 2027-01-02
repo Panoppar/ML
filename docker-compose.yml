@@ -36,7 +36,7 @@ services:
       DWH_DB_USER: ${DWH_DB_USER}
       DWH_DB_PASSWORD: ${DWH_DB_PASSWORD}
     networks:
-      - cdw-net
+      - kmch-bi-net
     # No `restart`, scoped to the "ml" profile -- run explicitly via
     # `docker compose run --rm ml-runner` (by cron or by hand), not brought
     # up by a bare `docker compose up`.
@@ -57,6 +57,6 @@ services:
           memory: 1g
 
 networks:
-  cdw-net:
+  kmch-bi-net:
     external: true
     name: ${DWH_NETWORK:-kmch-bi-net}
