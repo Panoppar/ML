@@ -1,15 +1,15 @@
 # Deploying kmch-ml community-labels
 
-This project must run on the **same host/VM as clinical-dwh**, after
-clinical-dwh's own `docker compose up` has created the `clinical-dwh_cdw-net`
-network this project joins (see `docker-compose.yml`).
+This project must run on the **same host/VM as kmch-bi**, after kmch-bi's
+own `docker compose up` has created the `kmch-bi-net` network this project
+joins (`DWH_NETWORK` in `.env`, see `docker-compose.yml`).
 
 ## One-time setup
 
 1. `cp .env.example .env` and fill in the real `kmch_ml_rw` password (matches
-   `clinical-dwh/.env`'s `DWH_KMCH_ML_RW_PASSWORD`).
-2. Confirm the network exists: `docker network ls | grep clinical-dwh_cdw-net`
-   (created automatically by clinical-dwh's `docker compose up`).
+   kmch-bi's `.env` `DWH_KMCH_ML_RW_PASSWORD`).
+2. Confirm the network exists: `docker network ls | grep kmch-bi-net`
+   (created automatically by kmch-bi's `docker compose up`).
 3. Build the image once: `docker compose build ml-runner`.
 4. Run it once by hand to confirm it works end-to-end:
    `docker compose run --rm ml-runner`
@@ -17,7 +17,7 @@ network this project joins (see `docker-compose.yml`).
 ## Scheduling (daily, 2 AM)
 
 This project deliberately has no in-container cron/daemon — `ml-runner` is a
-one-shot, run-to-completion batch job (same convention as clinical-dwh's own
+one-shot, run-to-completion batch job (same convention as kmch-bi's own
 `elt-runner`). Schedule it with a host-level crontab entry:
 
 ```
@@ -25,9 +25,9 @@ one-shot, run-to-completion batch job (same convention as clinical-dwh's own
 ```
 
 Replace `/path/to/ML` with this project's actual path on the VM. Add with
-`crontab -e`. Confirm clinical-dwh's own ELT pipeline runs (and finishes)
+`crontab -e`. Confirm kmch-bi's own public pipeline runs (and finishes)
 before this job's 2 AM slot if both are scheduled on the same host, since
-this project reads clinical-dwh's gold tables and should see a consistent,
+this project reads kmch-bi's gold tables and should see a consistent,
 fully-rebuilt warehouse.
 
 ## What a run produces
@@ -38,6 +38,9 @@ statistically stable cluster count `k` was found that run). Current-state
 consumers (dashboards) should read `gold.vw_ml_area_community_type_wide`,
 which always reflects only the latest `run_date`.
 
+If a required input is empty (area units, or DOPA population for the
+reference year), the run stops before labelling with exit code 2, writes
+nothing, and names the missing table: run kmch-bi's public pipeline first.
 If the run's own QC gate fails (crosswalk mostly unmatched, or migrant
-worker permit data missing), the container exits non-zero and writes
-nothing — check the log for the specific reason before re-running.
+worker permit data missing), it exits with code 1 and writes nothing —
+check the log for the specific reason before re-running.

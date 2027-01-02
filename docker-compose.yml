@@ -3,18 +3,18 @@ name: kmch-ml
 # ============================================================================
 # KMCH Community Labels — scheduled ML project
 #
-#   ml-runner : one-shot Python job that pulls inputs from clinical-dwh's
-#               gold schema, applies the rule-based + ML4 clustering
+#   ml-runner : one-shot Python job that pulls inputs from the kmch-bi
+#               warehouse's gold schema, applies the rule-based + ML4 clustering
 #               community-labels pipeline (ported from kmch-ml's
 #               KMCH_Community_Labels_Colab.ipynb), and writes results back
 #               into gold.ml_area_community_type / ml_area_profile_cluster.
 #               Run to completion then exits -- same "batch job, not a
-#               daemon" philosophy as clinical-dwh's own elt-runner.
+#               daemon" philosophy as the warehouse's own elt-runner.
 #               Scheduled via host-level cron, not a container daemon --
 #               see DEPLOY.md for the crontab entry.
 #
-# Deploys on the SAME host/VM as clinical-dwh and joins its existing
-# `clinical-dwh_cdw-net` Docker network (created by clinical-dwh's own
+# Deploys on the SAME host/VM as kmch-bi and joins its Docker network
+# (DWH_NETWORK, default kmch-bi-net; created by kmch-bi's own
 # `docker compose up`, must already exist) to reach `warehouse-db` by
 # container DNS name -- no host port juggling needed.
 # ============================================================================
@@ -41,8 +41,8 @@ services:
     # `docker compose run --rm ml-runner` (by cron or by hand), not brought
     # up by a bare `docker compose up`.
     profiles: ["ml"]
-    # Same provisioned host budget as clinical-dwh (2 vCPU / 4GB total,
-    # see clinical-dwh/docs/07_stack_inventory_for_merge.md) -- this job
+    # Same provisioned host budget as kmch-bi (2 vCPU / 4GB total,
+    # see kmch-bi's docs/kmch-bi.html) -- this job
     # runs sequentially after elt-runner via cron, not concurrently, so it
     # isn't competing for the same slice at the same moment, but it still
     # shouldn't be left uncapped. cpus=2 matches the host ceiling (the
@@ -59,4 +59,4 @@ services:
 networks:
   cdw-net:
     external: true
-    name: clinical-dwh_cdw-net
+    name: ${DWH_NETWORK:-kmch-bi-net}

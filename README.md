@@ -28,6 +28,20 @@ It joins the warehouse's Docker network and signs in with the warehouse's
 `kmch_ml_rw` account (set in this repo's `.env`). Deployment details: [DEPLOY.md](DEPLOY.md);
 design notes: [docs/](docs/).
 
+If the population data it needs is missing, it stops before writing anything
+(exit code 2) and says which table to fill: run the warehouse's public
+pipeline first.
+
+## Branches: main is production, dev is for experiments
+
+- `main` is deployment-ready: the `ml-runner` job, its tests (`tests/`, run
+  inside the image by CI) and the docs. No notebooks, scratch scripts or
+  default passwords.
+- `dev` is `main` plus experiments: scratch validation scripts under `dev/`
+  (see `dev/README.md` there).
+- Work goes to `main` (feature branch → pull request); `main` is merged into
+  `dev`, never the other way. CI fails if dev-only files reach `main`.
+
 <!-- kmch-stack-repos:start -->
 ## Related repositories
 

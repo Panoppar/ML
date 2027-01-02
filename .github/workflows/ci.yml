@@ -1,0 +1,22 @@
+name: ci
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the ml-runner image
+        run: docker build -t ml-runner src
+      - name: Unit tests inside the image
+        run: docker run --rm -v "$PWD/tests:/tests:ro" -w /app -e PYTHONPATH=/app --entrypoint sh ml-runner -c "pip install -q pytest && python -m pytest -q -p no:cacheprovider /tests"
+      - name: main stays deployment-ready
+        if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
+        run: |
+          bad=0
+          for p in dev notebooks; do [ -e "$p" ] && { echo "::error::$p is dev-branch only"; bad=1; }; done
+          ls scratch_* >/dev/null 2>&1 && { echo "::error::scratch scripts are dev-branch only"; bad=1; }
+          grep -nE "^DWH_DB_PASSWORD=." .env.example && { echo "::error::no default password on main"; bad=1; }
+          exit $bad

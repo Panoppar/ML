@@ -1,10 +1,11 @@
 """Entrypoint: load Gold inputs -> apply the 6 rule-based labels -> combine
 long/wide + QC -> ML4 cluster profile -> write back to Gold. Mirrors
-clinical-dwh/pipeline/run_pipeline.py's orchestration style -- one script,
+the warehouse's pipeline/run_pipeline.py orchestration style -- one script,
 run to completion, clear phase-by-phase logging."""
 
 import sys
 
+import config
 import db
 import load_inputs
 from clustering import run_ml4
@@ -15,6 +16,25 @@ import clustering_aucc
 import priority_aucc
 
 
+# Inputs every rule and both clusterings need. Anything else may legitimately be
+# empty (e.g. no migrant permits yet); these make the run meaningless if missing.
+REQUIRED_INPUTS = {
+    "dim_area": "gold.dim_area (area units): run the warehouse's public pipeline first",
+    "pop_ref": f"gold.fact_population_by_area for reference year {config.REF_YEAR_BE} (DOPA population): "
+               "run the warehouse's public pipeline, or check that DOPA's data for that year has landed",
+    "pop_history": "gold.fact_population_by_area history (DOPA population): run the warehouse's public pipeline first",
+}
+
+# Exit codes for the scheduler: 1 = QC gate failed, 2 = required input missing.
+EXIT_MISSING_INPUT = 2
+
+
+def missing_inputs(inputs: dict) -> list[str]:
+    """-> one message per required input that is absent or empty."""
+    return [f"{name}: 0 rows -- needs {why}" for name, why in REQUIRED_INPUTS.items()
+            if name not in inputs or inputs[name] is None or len(inputs[name]) == 0]
+
+
 def main() -> None:
     conn = db.connect()
 
@@ -22,6 +42,14 @@ def main() -> None:
     inputs = load_inputs.load_all(conn)
     for name, df in inputs.items():
         print(f"[load] {name}: {len(df)} rows")
+
+    problems = missing_inputs(inputs)
+    if problems:
+        print("[run] STOPPED before labelling, nothing written -- required input missing:")
+        for p in problems:
+            print(f"[run]   {p}")
+        conn.close()
+        sys.exit(EXIT_MISSING_INPUT)
 
     print("\n=== LABEL: applying the 6 community-label rules ===")
     long_df = label_all(inputs)
