@@ -1,5 +1,5 @@
 """Gold-schema connection helper. Same pymysql connection pattern as
-clinical-dwh/pipeline/pipeline_metadata.py's _connect_gold() -- this project
+kmch-bi/pipeline/pipeline_metadata.py's _connect_gold() -- this project
 uses the dedicated kmch_ml_rw account (SELECT on all of gold, INSERT on
 exactly ml_area_community_type/ml_area_profile_cluster)."""
 

@@ -7,7 +7,7 @@ isn't in the originally-captured notebook export. 3 of its 5 features match
 the original ML4 (log_density, pct014, pct60); 2 are new, inferred from the
 reference's own Thai profile-name vocabulary:
   - "ประชากรเพิ่ม"/"ประชากรหด" (population growing/shrinking) -> a
-    multi-year population growth rate, now computable since clinical-dwh's
+    multi-year population growth rate, now computable since kmch-bi's
     DOPA source was extended to a 2560-2568 history (see that project's
     ingest_api_dopa_population.py).
   - "แรงงานโรงงานสูง"/"แรงงานโรงงานต่ำ" (high/low factory labor) ->
@@ -71,7 +71,7 @@ SALIENCE_Z = 0.4
 def _growth_rate(pop_history: pd.DataFrame) -> pd.Series:
     """-> Series indexed by area_key: CAGR between each unit's earliest and
     latest available population-history year (not a fixed global year pair
-    -- some (unit, year) combinations are missing, see clinical-dwh's own
+    -- some (unit, year) combinations are missing, see kmch-bi's own
     ingest_api_dopa_population.py for the known gaps). NaN where a unit has
     only one year of history or non-positive population in the base year."""
     rows = []
