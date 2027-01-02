@@ -32,10 +32,10 @@ SLUM_TYPE_KEYWORD = "แออัด"
 STRICT_XWALK = True  # a BKK district with any unmatched crosswalk row -> its units' CL-G3 = no_data
 
 DATA_YEAR = {
-    # FOREIGN_WORKERS: clinical-dwh now walks DOE's full available report
+    # FOREIGN_WORKERS: kmch-bi now walks DOE's full available report
     # history (~20 months, but only the 2 most recent -- 2569-08/09 -- use
     # a PDF layout this port's extraction recognizes; older reports are
-    # skipped, see clinical-dwh/pipeline/extract_load_api_doe_migrant_worker.py's
+    # skipped, see kmch-bi/pipeline/extract_load_api_doe_migrant_worker.py's
     # HISTORY note). load_inputs.load_migrant_permits() always reads
     # whichever period is latest live, so this is informational metadata
     # only, not read by any gate/comparison logic -- update it if the live

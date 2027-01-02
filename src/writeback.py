@@ -1,5 +1,5 @@
 """Writes the rule-based LONG labels and (if available) the ML4 cluster
-profile back into clinical-dwh's gold schema, gated on combine_qc.qc_gate()
+profile back into kmch-bi's gold schema, gated on combine_qc.qc_gate()
 -- ports the source notebook's own non-negotiable "don't send to DW if the
 crosswalk has unmatched rows or D3 data is missing" rule as a hard abort,
 not a warning."""

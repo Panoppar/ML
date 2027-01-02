@@ -1,5 +1,5 @@
 """Pulls every input the community-labels pipeline needs directly from
-clinical-dwh's gold schema, replacing kmch-ml's original Google Drive CSV/XLSX
+kmch-bi's gold schema, replacing kmch-ml's original Google Drive CSV/XLSX
 exports. See the project plan's input-mapping table for the full
 notebook-input -> Gold-source correspondence.
 
@@ -35,7 +35,7 @@ def load_xwalk(conn) -> pd.DataFrame:
 
 def load_adjacency(conn) -> pd.DataFrame:
     """-> one row per touching (area_key_a, area_key_b) pair, is_rook flag.
-    Precomputed in clinical-dwh's Gold layer (gold.bridge_area_adjacency) --
+    Precomputed in kmch-bi's Gold layer (gold.bridge_area_adjacency) --
     see that project's transform_gold_dimensions.py::_build_bridge_area_adjacency."""
     return fetch_df(conn, """
         SELECT area_key_a, area_key_b, shared_boundary_m, is_rook
@@ -61,7 +61,7 @@ def load_population_ref_year(conn, year_be: int = config.REF_YEAR_BE) -> pd.Data
 
 
 def load_population_history(conn) -> pd.DataFrame:
-    """-> one row per (unit, year) across every year clinical-dwh has landed
+    """-> one row per (unit, year) across every year kmch-bi has landed
     (2560-2568 BE as of this port -- see that project's ingest_api_dopa_
     population.py). Used for ML4's population-growth-rate feature; the
     rule-based labels above only need the single REF_YEAR_BE snapshot from
@@ -78,7 +78,7 @@ def load_population_history(conn) -> pd.DataFrame:
 def load_lq(conn) -> pd.DataFrame:
     """-> gold.agg_industrial_concentration_by_unit_division, matches
     kmch-ml's own track_c_lq.csv column-for-column (built for exactly this
-    parity, see clinical-dwh/docs/06_kmch_ml_gap_closure_plan.md Gap 3)."""
+    parity)."""
     df = fetch_df(conn, """
         SELECT area_key, division_code, n_factories, workers, unit_factories, unit_workers,
                share_of_unit_workers, region_share_workers, lq_workers, lq_factories, small_n
@@ -107,7 +107,7 @@ def load_lq_summary(conn) -> pd.DataFrame:
 def load_community(conn) -> pd.DataFrame:
     """-> BMA community registry, subdistrict grain where resolved. Unit
     resolution (geo_key -> unit_code) done here via the same amphoe+tambon
-    text-match pattern already used elsewhere in clinical-dwh for
+    text-match pattern already used elsewhere in kmch-bi for
     fact_factory.area_key -- dim_geography is name-keyed, dim_area/
     dim_tambon_unit_xwalk are code-keyed, so this join is unavoidable at the
     boundary between the two key schemes.
@@ -139,7 +139,7 @@ def load_migrant_permits(conn) -> pd.DataFrame:
     (confirmed against a real reference output row: criterion_detail carried
     "employment_area": "พื้นที่ 8").
 
-    fact_migrant_worker_permit now carries a ~19-month history (clinical-dwh's
+    fact_migrant_worker_permit now carries a ~19-month history (kmch-bi's
     ingest_api_doe_migrant_worker.py walks every report currently published,
     not just the latest) -- filtered here to the single most recent
     (date_key, report_month_num) period, otherwise D3's permit totals would

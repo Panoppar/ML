@@ -20,9 +20,9 @@ CONCEPT and the right CITY-WIDE aggregate, but not every unit's label,
 because the source data itself has genuinely changed shape and moved
 forward in time since the reference was generated:
   - gold.fact_migrant_worker_permit is sourced from a live monthly DOE PDF
-    scrape (clinical-dwh's own doc/kmch-ml-gap-closure-plan.md), which
+    scrape, which
     replaced the original one-time BMA spreadsheet the notebook was built
-    against. clinical-dwh's transform_silver_doe_migrant_worker.py now
+    against. kmch-bi's transform_silver_doe_migrant_worker.py now
     normalizes every report into the 8 official permit categories under
     the Alien Employment Management Emergency Decree B.E. 2560 (as
     amended B.E. 2561) -- see that module's _canonical_category(). Of
@@ -92,7 +92,7 @@ def population_frame(pop_ref: pd.DataFrame, dim_area: pd.DataFrame) -> pd.DataFr
     p["pop_known"] = p[age_cols].sum(axis=1, skipna=True)
     p["p60"] = p[[c for c in age_cols if c.endswith("60_plus")]].sum(axis=1, skipna=True)
     p["p014"] = p[[c for c in age_cols if c.endswith("0_14")]].sum(axis=1, skipna=True)
-    # pop_total already includes unknown-age rows in clinical-dwh's gold schema
+    # pop_total already includes unknown-age rows in kmch-bi's gold schema
     # (fact_population_by_area's own pop_total definition) -- same denominator
     # convention the source notebook settles on after checking both options.
     p["pop_denom"] = p["pop_total"]
@@ -164,12 +164,12 @@ def classify_latent(rate, bkk_mean) -> str:
 def label_latent(dim_area: pd.DataFrame, pop_ref: pd.DataFrame, xwalk: pd.DataFrame,
                   migrant: pd.DataFrame, bma_zone_district: pd.DataFrame) -> list[dict]:
     """ALL 312 units (extended 2026-11-04 from the notebook's original
-    Bangkok-only scope): clinical-dwh's DOE source now carries
+    Bangkok-only scope): kmch-bi's DOE source now carries
     province-level "employment zones" for Samut Prakan and Chachoengsao too
     (zone_id 11/24 -- whole-province offices, not sub-divided into several
     zones the way BMA's 10 Bangkok zones are), confirmed present in the
     same PDF report, same มาตรา-category structure, same bridge_bma_zone_
-    district mechanism -- see clinical-dwh's transform_gold_dimensions.py's
+    district mechanism -- see kmch-bi's transform_gold_dimensions.py's
     _build_dim_bma_zone() and _PROVINCE_ZONES. Zone (employment_area) ->
     unit resolved via bridge_bma_zone_district's district_name against
     dim_tambon_unit_xwalk's amphoe_th (same key-scheme boundary crossing as
@@ -194,7 +194,7 @@ def label_latent(dim_area: pd.DataFrame, pop_ref: pd.DataFrame, xwalk: pd.DataFr
     unit_amphoe = xwalk.drop_duplicates("unit_code").set_index("unit_code")["amphoe_th"].to_dict()
 
     # The notebook sums "permits" from the original BMA file's own
-    # pre-aggregated column. clinical-dwh's live DOE-PDF source instead
+    # pre-aggregated column. kmch-bi's live DOE-PDF source instead
     # normalizes every report into 8 official permit categories under the
     # Alien Employment Decree (see transform_silver_doe_migrant_worker.py's
     # _canonical_category()): มาตรา 59 ทั่วไป/MOU, 61, 62, 63, 63/1, 63/2, 64.
