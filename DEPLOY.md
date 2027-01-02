@@ -34,7 +34,8 @@ fully-rebuilt warehouse.
 
 Writes to `gold.ml_area_community_type` (append-only, one full label set per
 `run_date`) and `gold.ml_area_profile_cluster` (same, only written when a
-statistically stable cluster count `k` was found that run). Current-state
+statistically stable cluster count `k` was found that run; the same goes for
+`gold.ml4_area_priority`, which is built from that clustering). Both use AUCC-R1. Current-state
 consumers (dashboards) should read `gold.vw_ml_area_community_type_wide`,
 which always reflects only the latest `run_date`.
 

@@ -1,5 +1,5 @@
 """Entrypoint: load Gold inputs -> apply the 6 rule-based labels -> combine
-long/wide + QC -> ML4 cluster profile -> write back to Gold. Mirrors
+long/wide + QC -> AUCC-R1 cluster profile + priority -> write back to Gold. Mirrors
 the warehouse's pipeline/run_pipeline.py orchestration style -- one script,
 run to completion, clear phase-by-phase logging."""
 
@@ -8,7 +8,6 @@ import sys
 import config
 import db
 import load_inputs
-from clustering import run_ml4
 from combine_qc import combine_wide, qc_checks
 from labels import label_all, population_frame
 from writeback import QCGateFailure, run as writeback_run
@@ -16,7 +15,7 @@ import clustering_aucc
 import priority_aucc
 
 
-# Inputs every rule and both clusterings need. Anything else may legitimately be
+# Inputs every rule and the clustering need. Anything else may legitimately be
 # empty (e.g. no migrant permits yet); these make the run meaningless if missing.
 REQUIRED_INPUTS = {
     "dim_area": "gold.dim_area (area units): run the warehouse's public pipeline first",
@@ -62,26 +61,21 @@ def main() -> None:
     for label, count in checks.get("q3_lq_thresholds", {}).items():
         print(f"[qc] Q3 {label}: {count}")
 
-    print("\n=== ML4: cluster profile ===")
+    print("\n=== AUCC-R1: cluster profile + priority ===")
     pop_frame = population_frame(inputs["pop_ref"], inputs["dim_area"])
-    profile_df = run_ml4(inputs["dim_area"], pop_frame, inputs["pop_history"], inputs["lq_summary"])
+    profile_df = clustering_aucc.run_ml4(inputs["dim_area"], pop_frame, inputs["pop_history"], inputs["lq_summary"])
+    priority_df = None
     if profile_df is not None:
-        print(f"[ml4] area_profile_cluster: {len(profile_df)} rows, k={profile_df['k'].iloc[0]}")
+        print(f"[aucc] area_profile_cluster: {len(profile_df)} rows, k={profile_df['k'].iloc[0]}")
+        priority_df = priority_aucc.run_priority(inputs["dim_area"], profile_df, labels=long_df)
     else:
-        print("[ml4] no stable k found this run -- area_profile_cluster skipped")
-
-    print("\n=== AUCC-R1: parallel clustering + priority (experimental, alongside ML4 above) ===")
-    aucc_profile_df = clustering_aucc.run_ml4(inputs["dim_area"], pop_frame, inputs["pop_history"], inputs["lq_summary"])
-    aucc_priority_df = None
-    if aucc_profile_df is not None:
-        print(f"[ml4-aucc] profile: {len(aucc_profile_df)} rows, k={aucc_profile_df['k'].iloc[0]}")
-        aucc_priority_df = priority_aucc.run_priority(inputs["dim_area"], aucc_profile_df, labels=long_df)
-    else:
-        print("[ml4-aucc] no stable k found this run -- ml4_area_priority skipped")
+        # No cluster structure or no k passed the gates: nothing is written to either
+        # table this run, so dashboards keep showing the latest run_date that had one.
+        print("[aucc] no stable k found this run -- area_profile_cluster and ml4_area_priority skipped")
 
     print("\n=== WRITEBACK ===")
     try:
-        writeback_run(conn, long_df, profile_df, inputs["dim_area"], priority_df=aucc_priority_df)
+        writeback_run(conn, long_df, profile_df, inputs["dim_area"], priority_df=priority_df)
     except QCGateFailure as e:
         print(f"[run] ABORTED: {e}")
         conn.close()

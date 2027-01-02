@@ -9,7 +9,7 @@ Machine-learning models on the kmch-bi data warehouse. It reads the warehouse's
 
 | Table | What |
 |---|---|
-| `gold.ml_area_profile_cluster` | ML4-R4 area profile clusters (k=6) |
+| `gold.ml_area_profile_cluster` | AUCC-R1 area profile clusters (k chosen each run by the gap statistic, 1–8; at k=6 named C1–C6 as in the paper) |
 | `gold.ml_area_community_type` | Community type label per area (6 labels) |
 | `gold.ml4_area_priority` | AUCC-R1 area priority |
 
