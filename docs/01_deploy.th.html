@@ -53,7 +53,7 @@ pre code { background: none; color: inherit; padding: 0; }
 <header class="page"><div class="wrap" style="padding:0">
 <h1>คู่มือการติดตั้งใช้งาน — KMCH Community Labels (ML)</h1>
 <div class="sub">โครงการพอร์ตโมเดล rule-based + ML clustering จาก kmch-ml's "KMCH Community Labels" (Colab notebook)
-ให้อ่านข้อมูลจาก clinical-dwh's gold schema โดยตรง และเขียนผลลัพธ์กลับเข้าไปในคลังข้อมูลเดียวกัน ทำงานเป็น batch job
+ให้อ่านข้อมูลจาก kmch-bi's gold schema โดยตรง และเขียนผลลัพธ์กลับเข้าไปในคลังข้อมูลเดียวกัน ทำงานเป็น batch job
 วันละครั้ง (ตั้งเวลาด้วย cron เวลา 02:00 น.) ไม่ใช่ daemon ที่รันตลอดเวลา</div>
 <div class="meta">kmch-ml community-labels (ML) &middot; ภาษาไทย &middot; สร้าง 2026-11-04</div>
 </div></header>
@@ -72,18 +72,18 @@ pre code { background: none; color: inherit; padding: 0; }
 <div class="arrow">&rarr;</div>
 <div class="box gold">เขียนกลับเข้า gold schema<br><span style="font-size:.8rem;color:var(--muted)">ml_area_community_type<br>ml_area_profile_cluster</span></div>
 </div>
-<div class="callout"><strong>ข้อกำหนดสำคัญ:</strong> โครงการนี้ต้องรันบน<strong>โฮสต์/VM เดียวกันกับ clinical-dwh</strong>
-เพราะเชื่อมต่อฐานข้อมูลผ่าน Docker network ภายในชื่อ <code>clinical-dwh_cdw-net</code> ซึ่งถูกสร้างขึ้นโดย
-<code>docker compose up</code> ของโครงการ clinical-dwh เท่านั้น — ต้องรัน clinical-dwh ให้ติดตั้งเสร็จสมบูรณ์ก่อน
-(ดู <code>clinical-dwh/docs/05_runbook.th.html</code>)</div>
+<div class="callout"><strong>ข้อกำหนดสำคัญ:</strong> โครงการนี้ต้องรันบน<strong>โฮสต์/VM เดียวกันกับ kmch-bi</strong>
+เพราะเชื่อมต่อฐานข้อมูลผ่าน Docker network ภายในชื่อ <code>kmch-bi-net</code> ซึ่งถูกสร้างขึ้นโดย
+<code>docker compose up</code> ของโครงการ kmch-bi เท่านั้น — ต้องรัน kmch-bi ให้ติดตั้งเสร็จสมบูรณ์ก่อน
+(ดู <code>kmch-bi/docs/kmch-bi.html</code>)</div>
 
 <h2 class="section gold" id="prereq">ข้อกำหนดเบื้องต้น</h2>
 <ul>
-<li>โครงการ <code>clinical-dwh</code> ต้องติดตั้งและรัน <code>docker compose up</code> สำเร็จแล้วอย่างน้อยหนึ่งครั้ง
-(เพื่อสร้าง network <code>clinical-dwh_cdw-net</code> และรันไปป์ไลน์จนมีข้อมูลใน gold schema)</li>
-<li>Docker Engine พร้อม Compose v2 (ตัวเดียวกับที่ใช้รัน clinical-dwh)</li>
-<li>บัญชีผู้ใช้ฐานข้อมูล <code>kmch_ml_rw</code> ต้องถูกสร้างไว้แล้วใน clinical-dwh (อยู่ใน
-<code>clinical-dwh/sql/00_init_schemas_and_grants.sql</code> — สิทธิ์ SELECT ทั่ว gold schema + INSERT เฉพาะ
+<li>โครงการ <code>kmch-bi</code> ต้องติดตั้งและรัน <code>docker compose up</code> สำเร็จแล้วอย่างน้อยหนึ่งครั้ง
+(เพื่อสร้าง network <code>kmch-bi-net</code> และรันไปป์ไลน์จนมีข้อมูลใน gold schema)</li>
+<li>Docker Engine พร้อม Compose v2 (ตัวเดียวกับที่ใช้รัน kmch-bi)</li>
+<li>บัญชีผู้ใช้ฐานข้อมูล <code>kmch_ml_rw</code> ต้องถูกสร้างไว้แล้วใน kmch-bi (อยู่ใน
+<code>kmch-bi/sql/00_init_schemas_and_grants.sql</code> — สิทธิ์ SELECT ทั่ว gold schema + INSERT เฉพาะ
 2 ตาราง <code>ml_area_community_type</code> และ <code>ml_area_profile_cluster</code> เท่านั้น ไม่มีสิทธิ์ UPDATE/DELETE
 โดยตั้งใจ — ดูหัวข้อ "ขอบเขตและข้อจำกัด" ด้านล่าง)</li>
 </ul>
@@ -92,11 +92,11 @@ pre code { background: none; color: inherit; padding: 0; }
 <ol class="steps">
 <li><h4>คัดลอกไฟล์และตั้งค่าตัวแปรสภาพแวดล้อม</h4>
 <pre><code>Copy-Item .env.example .env
-# แก้ไข DWH_DB_PASSWORD ให้ตรงกับ DWH_KMCH_ML_RW_PASSWORD ใน clinical-dwh/.env</code></pre></li>
+# แก้ไข DWH_DB_PASSWORD ให้ตรงกับ DWH_KMCH_ML_RW_PASSWORD ใน kmch-bi/.env</code></pre></li>
 
-<li><h4>ตรวจสอบว่า network ของ clinical-dwh ถูกสร้างแล้ว</h4>
-<pre><code>docker network ls | findstr clinical-dwh_cdw-net</code></pre>
-<p class="table-desc">ถ้าไม่พบ ให้ไปรัน <code>docker compose up -d</code> ที่โครงการ clinical-dwh ก่อน</p></li>
+<li><h4>ตรวจสอบว่า network ของ kmch-bi ถูกสร้างแล้ว</h4>
+<pre><code>docker network ls | findstr kmch-bi-net</code></pre>
+<p class="table-desc">ถ้าไม่พบ ให้ไปรัน <code>docker compose up -d</code> ที่โครงการ kmch-bi ก่อน</p></li>
 
 <li><h4>Build image</h4>
 <pre><code>docker compose build ml-runner</code></pre></li>
@@ -109,10 +109,10 @@ pre code { background: none; color: inherit; padding: 0; }
 
 <h2 class="section gold" id="schedule">ตั้งเวลาทำงานประจำวัน (02:00 น.)</h2>
 <p>โครงการนี้ไม่มี cron/daemon อยู่ภายในคอนเทนเนอร์โดยตั้งใจ — <code>ml-runner</code> เป็น batch job แบบรันครั้งเดียวจบ
-(รูปแบบเดียวกับ <code>elt-runner</code> ของ clinical-dwh) ต้องตั้งเวลาด้วย crontab ระดับโฮสต์:</p>
+(รูปแบบเดียวกับ <code>elt-runner</code> ของ kmch-bi) ต้องตั้งเวลาด้วย crontab ระดับโฮสต์:</p>
 <pre><code>0 2 * * * cd /path/to/ML &amp;&amp; docker compose run --rm ml-runner >> /var/log/kmch-ml.log 2>&amp;1</code></pre>
 <p class="table-desc">แทนที่ <code>/path/to/ML</code> ด้วย path จริงบน VM เพิ่มด้วยคำสั่ง <code>crontab -e</code>
-ควรตรวจสอบให้ไปป์ไลน์ของ clinical-dwh รันจบก่อนช่วงเวลา 02:00 น. นี้ หากทั้งสองโครงการถูกตั้งเวลาไว้บนโฮสต์เดียวกัน
+ควรตรวจสอบให้ไปป์ไลน์ของ kmch-bi รันจบก่อนช่วงเวลา 02:00 น. นี้ หากทั้งสองโครงการถูกตั้งเวลาไว้บนโฮสต์เดียวกัน
 เพื่อให้ ML อ่านข้อมูลจากคลังข้อมูลที่ rebuild เสร็จสมบูรณ์แล้ว</p>
 
 <h2 class="section gold" id="output">ผลลัพธ์ที่ได้จากการรันแต่ละครั้ง</h2>
@@ -148,9 +148,9 @@ ML4-R2 รันสำเร็จ)</td></tr>
 
 <h2 class="section gold" id="troubleshooting">การแก้ไขปัญหาที่พบบ่อย</h2>
 <div class="callout warn"><strong>รันแล้ว container หา network ไม่พบ / เชื่อมต่อฐานข้อมูลไม่ได้</strong>
-ตรวจสอบว่า clinical-dwh รัน <code>docker compose up</code> อย่างน้อยหนึ่งครั้งแล้ว (ดูด้วย
-<code>docker network ls | findstr clinical-dwh_cdw-net</code>) และ container <code>warehouse-db</code>
-ของ clinical-dwh กำลังทำงานอยู่ (<code>docker ps --filter name=warehouse-db</code>)</div>
+ตรวจสอบว่า kmch-bi รัน <code>docker compose up</code> อย่างน้อยหนึ่งครั้งแล้ว (ดูด้วย
+<code>docker network ls | findstr kmch-bi-net</code>) และ container <code>warehouse-db</code>
+ของ kmch-bi กำลังทำงานอยู่ (<code>docker ps --filter name=kmch-bi-warehouse-db</code>)</div>
 <div class="callout warn"><strong>แก้โค้ด Python แล้วรันใหม่ยังเจอผลลัพธ์เดิม</strong> ไฟล์ <code>src/*.py</code> ถูกฝังเข้า
 image ตอน build (ไม่ใช่ bind-mount) ต้อง <code>docker compose build ml-runner</code> ใหม่ทุกครั้งที่แก้โค้ด
 ก่อนรัน <code>docker compose run --rm ml-runner</code> มิฉะนั้นจะยังใช้โค้ดเวอร์ชันเก่าอยู่โดยไม่มี error แจ้งเตือน</div>
